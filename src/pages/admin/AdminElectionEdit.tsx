@@ -78,7 +78,7 @@ export default function AdminElectionEditPage() {
 
   return (
     <>
-      <PageHeader back={{ to: back, label: 'Back to election' }} title="Edit election" subtitle={`${el.name}${el.organisation ? ` · ${el.organisation.name}` : ''}`} />
+      <PageHeader back={{ to: back, label: 'Back to event' }} title="Edit event" subtitle={`${el.name}${el.organisation ? ` · ${el.organisation.name}` : ''}`} />
 
       <form onSubmit={submit} noValidate className="grid items-start gap-5 lg:grid-cols-3">
         <Card className="space-y-5 lg:col-span-2">

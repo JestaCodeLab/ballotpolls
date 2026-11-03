@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, errorMessage, type AdminOrganisation } from '../../lib/api'
+import { api, errorMessage, type AdminOrganisation, type EventType } from '../../lib/api'
+import TypePicker from '../../components/TypePicker'
+import { eventType } from '../../lib/eventType'
 import { Button, Card, Input, LinkButton, PageHeader, Select, Textarea } from '../../components/ui'
 import DateTimeField from '../../components/DateTimeField'
 import { toast } from '../../store/toast'
@@ -13,6 +15,7 @@ export default function AdminElectionNew() {
   const [params] = useSearchParams()
   const [orgs, setOrgs] = useState<AdminOrganisation[] | null>(null)
   const [orgId, setOrgId] = useState(params.get('org') ?? '')
+  const [type, setType] = useState<EventType>('election')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [startsAt, setStartsAt] = useState('')
@@ -33,8 +36,8 @@ export default function AdminElectionNew() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const problem = firstProblem([
-      [!orgId, 'Choose the organisation this election is for'],
-      [name.trim().length < 2, 'Enter an election name'],
+      [!orgId, 'Choose the organisation this event is for'],
+      [name.trim().length < 2, `Enter ${type === 'award' ? 'an award' : 'an election'} name`],
       [!startsAt, 'Choose when voting opens'],
       [!endsAt, 'Choose when voting closes'],
       [price.trim() === '' || Number.isNaN(priceNum) || priceNum < 0, 'Enter a price per vote (use 0 for a free vote)'],
@@ -45,12 +48,13 @@ export default function AdminElectionNew() {
     try {
       const { data } = await api.post<{ id: string }>(`/admin/organisations/${orgId}/elections`, {
         name,
+        type,
         description: description || undefined,
         startsAt: fromLocalInput(startsAt),
         endsAt: fromLocalInput(endsAt),
         pricePerVote: priceNum,
       })
-      toast.success('Election created', 'Now add its categories and candidates.')
+      toast.success(`${eventType(type).label} created`, `Now add its categories and ${eventType(type).people}.`)
       navigate(`/admin/elections/${data.id}?tab=candidates`)
     } catch (err) {
       toast.error(errorMessage(err))
@@ -61,7 +65,7 @@ export default function AdminElectionNew() {
 
   return (
     <>
-      <PageHeader back={{ to: back, label: 'Back' }} title="New election" subtitle="Create an election for an organisation. You will add its categories and candidates next." />
+      <PageHeader back={{ to: back, label: 'Back' }} title="New event" subtitle={`Create ${type === 'award' ? 'an award' : 'an election'} for an organisation. You will add its categories and ${eventType(type).people} next.`} />
       <form onSubmit={submit} noValidate className="max-w-3xl">
         <Card className="space-y-5">
           <Select
@@ -71,7 +75,8 @@ export default function AdminElectionNew() {
             placeholder={orgs ? 'Choose an organisation' : 'Loading…'}
             options={(orgs ?? []).map((o) => ({ value: o.id, label: o.name }))}
           />
-          <Input label="Election name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+          <TypePicker value={type} onChange={setType} />
+          <Input label={`${eventType(type).label} name`} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
           <Textarea label="Description" rows={4} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <DateTimeField label="Voting opens" value={startsAt} onChange={setStartsAt} />

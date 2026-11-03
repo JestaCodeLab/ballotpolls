@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { PublicCandidate, PublicElection } from '../../lib/api'
 import ElectionCover from '../ElectionCover'
 import { StatusChip } from '../ui'
+import TypeChip from '../TypeChip'
 import { formatRange, ghs, initials, tone } from '../../lib/format'
 
 // A card for one election in a grid: cover, status, dates, price and the event code. The whole card is the link.
@@ -14,6 +15,7 @@ export function EventCard({ e }: { e: PublicElection }) {
         <span className="absolute left-3.5 top-3.5">
           <StatusChip status={e.status} />
         </span>
+        <TypeChip type={e.type} className="absolute right-3.5 top-3.5" />
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="font-display text-xl font-bold leading-snug tracking-tight group-hover:underline">{e.name}</h3>
@@ -77,12 +79,12 @@ export function DateTile({ icon, label, value }: { icon: ReactNode; label: strin
 }
 
 export function Section({ className = '', children }: { className?: string; children: ReactNode }) {
-  return <section className={`mx-auto w-full max-w-[1200px] px-5 md:px-8 ${className}`}>{children}</section>
+  return <section className={`mx-auto w-full max-w-[1320px] px-5 md:px-8 ${className}`}>{children}</section>
 }
 
 export function EventGridSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div role="status" aria-label="Loading elections" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div role="status" aria-label="Loading events" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-2xl border border-line bg-white" aria-hidden="true">
           <div className="skeleton aspect-video w-full" />
@@ -97,7 +99,7 @@ export function EventGridSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
-// "Elections / Ghana Youth Awards / Ama Boateng", kept on one line: long names are cut short with … (the full name shows on
+// "Events / Ghana Youth Awards / Ama Boateng", kept on one line: long names are cut short with … (the full name shows on
 // hover), and the page you are on is given the most room.
 export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
   return (

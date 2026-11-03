@@ -2,8 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import ImagePicker from '../components/ImagePicker'
 import ElectionCover from '../components/ElectionCover'
 import { uploadToCloudinary } from '../lib/upload'
-import { useNavigate, useParams } from 'react-router-dom'
-import { api, errorMessage, type Election } from '../lib/api'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { api, errorMessage, type Election, type EventType } from '../lib/api'
+import TypePicker from '../components/TypePicker'
+import { eventType } from '../lib/eventType'
 import { Banner, Button, Card, Input, LinkButton, PageHeader, Textarea } from '../components/ui'
 import { formatDateTime, fromLocalInput, ghs, toLocalInput } from '../lib/format'
 import { FormPageSkeleton } from '../components/Loading'
@@ -11,24 +13,57 @@ import { toast } from '../store/toast'
 import DateTimeField from '../components/DateTimeField'
 import { todayISO } from '../lib/datetime'
 import { firstProblem } from '../lib/validate'
+import EventStages from '../components/EventStages'
 
-const PRESETS = [0.5, 1, 2, 5]
+// The lowest price a vote can have.
+const MIN_PRICE = 1
+const PRESETS = [1, 2, 5, 10]
 
-export default function ElectionForm() {
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to'])
+// A name typed in ALL CAPS becomes "Capitalised Like This"; a name with lower-case letters is left alone.
+const fixAllCaps = (s: string) => {
+  const t = s.trim().replace(/\s+/g, ' ')
+  if (!/[A-Z]/.test(t) || t !== t.toUpperCase()) return s
+  return t
+    .toLowerCase()
+    .split(' ')
+    .map((w, i) => (i > 0 && SMALL_WORDS.has(w) ? w : w.replace(/(^|[-(/'’])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase())))
+    .join(' ')
+}
+
+// What the first stage collects. While an event is being set up, the creation stages hold this until the last one saves it all.
+export interface Draft {
+  type: EventType
+  name: string
+  description: string
+  startsAt: string
+  endsAt: string
+  price: string
+  cover: { blob: Blob; preview: string } | null
+}
+
+// Edits an existing event, or, given onNext, is the first of the three creation stages: it checks the basics and hands them on
+// without saving anything yet.
+export default function ElectionForm({ draft, onNext }: { draft?: Draft; onNext?: (d: Draft) => void } = {}) {
   const { id } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [startsAt, setStartsAt] = useState('')
-  const [endsAt, setEndsAt] = useState('')
-  const [price, setPrice] = useState('1.00')
+  const [params] = useSearchParams()
+  // The first-login screen and the Events menu open this page with ?type=award or ?type=election.
+  const [type, setType] = useState<EventType>(draft?.type ?? (params.get('type') === 'award' ? 'award' : 'election'))
+  const [name, setName] = useState(draft?.name ?? '')
+  const [description, setDescription] = useState(draft?.description ?? '')
+  const [startsAt, setStartsAt] = useState(draft?.startsAt ?? '')
+  const [endsAt, setEndsAt] = useState(draft?.endsAt ?? '')
+  const [price, setPrice] = useState(draft?.price ?? '1.00')
+  // The price already saved, so an older event priced below the minimum can still be edited without touching it.
+  const [savedPrice, setSavedPrice] = useState<number | null>(null)
   const [status, setStatus] = useState<Election['status']>('upcoming')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // The cover already saved on the election, and a newly chosen one (cropped, not uploaded until Save).
   const [cover, setCover] = useState<{ url?: string; publicId?: string }>({})
-  const [newCover, setNewCover] = useState<{ blob: Blob; preview: string } | null>(null)
+  const [newCover, setNewCover] = useState<{ blob: Blob; preview: string } | null>(draft?.cover ?? null)
   const [ready, setReady] = useState(!editing)
 
   useEffect(() => {
@@ -37,10 +72,12 @@ export default function ElectionForm() {
       .get<Election>(`/elections/${id}`)
       .then(({ data: e }) => {
         setName(e.name)
+        setType(e.type ?? 'election')
         setDescription(e.description ?? '')
         setStartsAt(toLocalInput(e.startsAt))
         setEndsAt(toLocalInput(e.endsAt))
         setPrice(e.pricePerVote.toFixed(2))
+        setSavedPrice(e.pricePerVote)
         setStatus(e.status)
         setCover({ url: e.coverImageUrl, publicId: e.coverImagePublicId })
         setReady(true)
@@ -48,10 +85,13 @@ export default function ElectionForm() {
       .catch((err) => { setError(errorMessage(err)); toast.fromError(err) })
   }, [id])
 
+  // While setting up, the picture lives on in the draft when this stage is left, so the creation stages free it themselves.
   useEffect(() => () => {
-    if (newCover) URL.revokeObjectURL(newCover.preview)
-  }, [newCover])
+    if (newCover && !onNext) URL.revokeObjectURL(newCover.preview)
+  }, [newCover, onNext])
 
+  const t = eventType(type)
+  const noun = t.label.toLowerCase()
   const live = status === 'live'
   const closed = status === 'closed'
   const priceNum = Number(price)
@@ -68,15 +108,16 @@ export default function ElectionForm() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const problem = firstProblem([
-      [name.trim().length < 2, 'Enter an election name'],
+      [name.trim().length < 2, `Enter ${type === 'award' ? 'an award' : 'an election'} name`],
       [!startsAt, 'Choose when voting opens'],
       [!endsAt, 'Choose when voting closes'],
-      [price.trim() === '' || Number.isNaN(priceNum), 'Enter a price per vote (use 0 for a free vote)'],
-      [priceNum < 0, 'The price cannot be negative'],
-      [!newCover && !cover.url, 'Add a cover image for the election'],
+      [price.trim() === '' || Number.isNaN(priceNum), 'Enter a price per vote'],
+      [priceNum < MIN_PRICE && priceNum !== savedPrice, `The price per vote must be at least ${ghs(MIN_PRICE)}`],
+      [!newCover && !cover.url, `Add a cover image for the ${noun}`],
     ])
     if (problem) return toast.error(problem)
     if (new Date(endsAt) <= new Date(startsAt)) return toast.error('Voting must close after it opens')
+    if (onNext) return onNext({ type, name, description, startsAt, endsAt, price, cover: newCover })
     setBusy(true)
     try {
       // Upload a newly chosen cover first; otherwise keep the one already saved.
@@ -88,6 +129,7 @@ export default function ElectionForm() {
       const payload = {
         ...image,
         name,
+        type,
         description: description || undefined,
         startsAt: fromLocalInput(startsAt),
         endsAt: fromLocalInput(endsAt),
@@ -99,7 +141,7 @@ export default function ElectionForm() {
         navigate(`/elections/${id}`)
       } else {
         const { data } = await api.post<Election>('/elections', payload)
-        toast.success('Election created', 'Now set up its categories and candidates.')
+        toast.success(`${t.label} created`, `Next: add its categories and ${t.people}, then set the voting rules.`)
         // The election page opens its setup window when it sees this.
         navigate(`/elections/${data.id}?setup=1`)
       }
@@ -115,32 +157,41 @@ export default function ElectionForm() {
   return (
     <>
       <PageHeader
-        back={{ to: editing ? `/elections/${id}` : '/elections', label: editing ? 'Back to election' : 'Back to elections' }}
-        title={editing ? 'Edit election' : 'New election'}
-        subtitle={editing ? undefined : 'Set the basics now. You will add candidates to categories next.'}
+        back={{ to: editing ? `/elections/${id}` : '/elections', label: editing ? `Back to ${noun}` : 'Back to events' }}
+        title={editing ? `Edit ${noun}` : `New ${noun}`}
+        subtitle={editing ? undefined : `Stage 1 of 3. Set the basics now. You will add ${t.people} to ${t.groups} next, then choose the voting rules.`}
       />
-      {closed && <Banner>This election has closed and can no longer be edited.</Banner>}
+      {!editing && <EventStages current={1} />}
+      {closed && <Banner>This {noun} has closed and can no longer be edited.</Banner>}
 
       <form noValidate onSubmit={submit} className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-[320px] flex-[2] flex-col gap-5">
           <Card className="space-y-4">
+            <h2 className="font-display text-xl font-bold">What are you creating?</h2>
+            <TypePicker value={type} onChange={setType} disabled={status !== 'upcoming'} />
+            <p className="text-[13px] leading-relaxed text-muted">
+              {status === 'upcoming' ? 'The type sets the wording across your dashboard and public pages. You can switch it until voting opens.' : 'The type is locked once voting has started.'}
+            </p>
+          </Card>
+
+          <Card className="space-y-4">
             <h2 className="font-display text-xl font-bold">Basics</h2>
-            <Input label="Election name" value={name} onChange={(e) => setName(e.target.value)} aria-required="true" maxLength={120} disabled={closed} />
+            <Input label={`${t.label} name`} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setName(fixAllCaps(name))} aria-required="true" maxLength={120} disabled={closed} />
             <Textarea label="Description" hint="(optional)" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} disabled={closed} />
           </Card>
 
           <Card className="space-y-4">
             <div>
               <h2 className="font-display text-xl font-bold">Cover image</h2>
-              <p className="mt-1 text-sm text-muted">Shown on your dashboard and on the public election pages. Required.</p>
+              <p className="mt-1 text-sm text-muted">Shown on your dashboard and on the public event pages. Required.</p>
             </div>
             <ImagePicker
               src={newCover?.preview ?? cover.url}
-              alt={name ? `Cover image for ${name}` : 'Election cover image'}
-              aspect={16 / 9}
-              output={{ width: 1600, height: 900 }}
+              alt={name ? `Cover image for ${name}` : `${t.label} cover image`}
+              aspect={80 / 27}
+              output={{ width: 1600, height: 540 }}
               cropTitle="Crop cover image"
-              shapeHint="16:9 landscape, cropped before upload"
+              shapeHint="Wide banner, cropped before upload"
               disabled={closed}
               onCropped={(blob) => setNewCover({ blob, preview: URL.createObjectURL(blob) })}
             />
@@ -173,17 +224,20 @@ export default function ElectionForm() {
               ))}
             </div>
             <div className="max-w-60">
-              <Input label="Amount in GHS" type="number" min="0" step="0.10" value={price} onChange={(e) => setPrice(e.target.value)} aria-required="true" disabled={live || closed} />
+              <Input label="Amount in GHS" type="number" min={MIN_PRICE} step="0.10" value={price} onChange={(e) => setPrice(e.target.value)} aria-required="true" disabled={live || closed} />
             </div>
-            <p className="text-[13px] leading-relaxed text-muted">The price is locked once voting opens. Each paid vote counts for one candidate in one category.</p>
+            <p className="text-[13px] leading-relaxed text-muted">The lowest price is {ghs(MIN_PRICE)} per vote. The price is locked once voting opens. Each paid vote counts for one {t.person} in one {t.group}.</p>
           </Card>
         </div>
 
         <aside className="flex min-w-[280px] flex-1 flex-col gap-4">
           <div className="rounded-[14px] bg-ink p-6 text-[#e8efeb]">
-            <ElectionCover src={newCover?.preview ?? cover.url} name={name || 'this election'} className="mb-5 aspect-video w-full rounded-lg" />
-            <div className="text-[13px] text-[#a9bbb3]">Summary</div>
-            <div className="mt-1.5 font-display text-2xl font-bold">{name || 'Untitled election'}</div>
+            <ElectionCover src={newCover?.preview ?? cover.url} name={name || `this ${noun}`} className="mb-5 aspect-video w-full rounded-lg" />
+            <div className="flex items-center gap-2 text-[13px] text-[#a9bbb3]">
+              <t.Icon size={14} strokeWidth={2} aria-hidden="true" />
+              {t.label} summary
+            </div>
+            <div className="mt-1.5 font-display text-2xl font-bold">{name || `Untitled ${noun}`}</div>
             <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
               <dt className="text-[#a9bbb3]">Opens</dt>
               <dd className="text-right">{startsAt ? formatDateTime(fromLocalInput(startsAt)) : '–'}</dd>
@@ -202,7 +256,7 @@ export default function ElectionForm() {
               Cancel
             </LinkButton>
             <Button type="submit" disabled={busy || closed} className="min-h-12 px-7">
-              {busy ? 'Saving…' : editing ? 'Save changes' : 'Create election'}
+              {busy ? 'Saving…' : editing ? 'Save changes' : 'Continue'}
             </Button>
           </div>
         </aside>

@@ -20,6 +20,11 @@ const TONE: Record<Tone, string> = {
 // What each kind of action is called on screen, and the colour that groups it.
 const TYPES: Record<string, { label: string; tone: Tone }> = {
   registered: { label: 'Registered', tone: 'green' },
+  registration_generated: { label: 'Registration link created', tone: 'blue' },
+  application_approved: { label: 'Application approved', tone: 'green' },
+  application_rejected: { label: 'Application rejected', tone: 'red' },
+  login: { label: 'Signed in', tone: 'grey' },
+  login_failed: { label: 'Failed sign-in', tone: 'red' },
   phone_verified: { label: 'Phone verified', tone: 'green' },
   phone_verified_by_admin: { label: 'Phone verified by admin', tone: 'blue' },
   election_created: { label: 'Election created', tone: 'green' },

@@ -51,7 +51,7 @@ export default function AdminOrganisations() {
           '—'
         ),
     },
-    { key: 'elections', header: 'Elections', align: 'right', sortValue: (o) => o.elections, cell: (o) => o.elections },
+    { key: 'elections', header: 'Events', align: 'right', sortValue: (o) => o.elections, cell: (o) => o.elections },
     { key: 'revenue', header: 'Revenue', align: 'right', sortValue: (o) => o.revenue, cell: (o) => ghs(o.revenue) },
     { key: 'paidOut', header: 'Paid out', align: 'right', sortValue: (o) => o.paidOut, cell: (o) => ghs(o.paidOut) },
     { key: 'joined', header: 'Joined', sortValue: (o) => o.createdAt, className: 'whitespace-nowrap', cell: (o) => formatDateTime(o.createdAt) },

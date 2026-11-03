@@ -146,6 +146,7 @@ export default function AdminOrganiserDetailPage() {
             <h2 className="mb-2 font-display text-xl font-bold">Account</h2>
             <Row k="Role" v="Organisation admin" />
             <Row k="Joined" v={u.createdAt ? formatDateTime(u.createdAt) : '—'} />
+            <Row k="Last signed in" v={u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Not since sign-ins were recorded'} />
             <Row k="Phone verified" v={u.phoneVerified ? (u.phoneVerifiedAt ? `Yes, ${formatDateTime(u.phoneVerifiedAt)}` : 'Yes') : 'Not yet'} />
             {!u.phoneVerified && (
               <Button variant="secondary" onClick={verifyPhone} className="mt-3">
