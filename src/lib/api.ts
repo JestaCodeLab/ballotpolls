@@ -505,6 +505,14 @@ export interface ApplicationRow {
   votingCode?: number
 }
 
+// A candidate who already has an applicant's name, sent back when an approval needs the reviewer to say which it is.
+export interface NameMatch {
+  id: string
+  name: string
+  bio: string
+  imageUrl: string | null
+}
+
 export interface ApplicationList {
   items: ApplicationRow[]
   total: number

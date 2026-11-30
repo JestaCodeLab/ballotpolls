@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronDown, Search } from 'lucide-react'
-import { api, errorMessage, type ApplicationList, type ApplicationRow, type ApplicationStatus } from '../lib/api'
+import { isAxiosError } from 'axios'
+import { api, errorMessage, type ApplicationList, type ApplicationRow, type ApplicationStatus, type NameMatch } from '../lib/api'
 import { Avatar, Button, EmptyState, PageHeader, Select, Textarea } from '../components/ui'
 import Modal from '../components/Modal'
 import Pagination from '../components/Pagination'
@@ -39,6 +40,8 @@ export default function Applications() {
   const [busy, setBusy] = useState<string | null>(null)
   const [rejecting, setRejecting] = useState<ApplicationRow | null>(null)
   const [reason, setReason] = useState('')
+  // An approval waiting for the reviewer to say whether the applicant is a candidate who already has their name.
+  const [matching, setMatching] = useState<{ app: ApplicationRow; matches: NameMatch[] } | null>(null)
   const refreshMenu = useApplications((s) => s.load)
 
   // Wait a moment after typing before asking the server.
@@ -68,14 +71,16 @@ export default function Applications() {
     await Promise.all([load(), refreshMenu()])
   }
 
-  const approve = async (a: ApplicationRow) => {
+  const approve = async (a: ApplicationRow, choice?: { existingCandidateId: string } | { newCandidate: true }) => {
     setBusy(a.id)
     try {
-      const { data: r } = await api.post<{ votingCode?: number; smsSent: boolean }>(`/applications/${a.id}/approve`)
+      const { data: r } = await api.post<{ votingCode?: number; smsSent: boolean }>(`/applications/${a.id}/approve`, choice)
+      setMatching(null)
       toast.success(`${a.name} approved`, r.smsSent ? `Their voting code ${r.votingCode} was sent by SMS.` : `Voting code ${r.votingCode}. The SMS could not be sent, so tell them yourself.`)
       await afterDecision()
     } catch (err) {
-      toast.fromError(err)
+      if (isAxiosError(err) && err.response?.data?.code === 'NAME_MATCH') setMatching({ app: a, matches: err.response.data.matches })
+      else toast.fromError(err)
     } finally {
       setBusy(null)
     }
@@ -280,6 +285,58 @@ export default function Applications() {
           When you approve, the aspirant joins the ballot in the category they chose, with their photo and bio on the public event page. <Link to="/elections" className="font-semibold text-brand hover:underline">Back to events</Link>
         </p>
       </section>
+
+      {matching && (
+        <Modal
+          title="Is this the same person?"
+          description={`A candidate named ${matching.app.name} already exists. The voting code will be texted to ${formatPhone(matching.app.phone)}, so check who applied before choosing.`}
+          onClose={() => setMatching(null)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setMatching(null)}>
+                Cancel
+              </Button>
+              <Button variant="secondary" disabled={busy === matching.app.id} onClick={() => approve(matching.app, { newCandidate: true })}>
+                Different person, add as new
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4 pb-4 text-sm">
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted">Applicant</div>
+              <div className="mt-2 flex items-start gap-3">
+                <Avatar name={matching.app.name} src={matching.app.imageUrl ?? undefined} size={48} />
+                <div className="min-w-0">
+                  <strong className="block text-[15px]">{matching.app.name}</strong>
+                  <span className="block text-muted">
+                    {formatPhone(matching.app.phone)} · {matching.app.email}
+                  </span>
+                  <span className="mt-1 block">{matching.app.bio || 'No bio given.'}</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted">Already a candidate</div>
+              <ul className="mt-2 space-y-2">
+                {matching.matches.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-line px-3 py-3">
+                    <Avatar name={m.name} src={m.imageUrl ?? undefined} size={48} />
+                    <div className="min-w-0 flex-1">
+                      <strong className="block text-[15px]">{m.name}</strong>
+                      <span className="block text-muted">{m.bio || 'No bio.'}</span>
+                    </div>
+                    <Button disabled={busy === matching.app.id} onClick={() => approve(matching.app, { existingCandidateId: m.id })} className="min-h-10 px-4 text-[13px]">
+                      Same person
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-[13px] text-muted">Choosing “Same person” keeps that candidate’s current photo and bio.</p>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {rejecting && (
         <Modal
