@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import ImagePicker from '../components/ImagePicker'
 import ElectionCover from '../components/ElectionCover'
 import { uploadToCloudinary } from '../lib/upload'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, type Election, type EventType } from '../lib/api'
 import TypePicker from '../components/TypePicker'
 import { eventType } from '../lib/eventType'
@@ -10,6 +10,7 @@ import { Banner, Button, Card, Input, LinkButton, PageHeader, Textarea } from '.
 import { formatDateTime, fromLocalInput, ghs, toLocalInput } from '../lib/format'
 import { FormPageSkeleton } from '../components/Loading'
 import { toast } from '../store/toast'
+import { useAuth } from '../store/auth'
 import DateTimeField from '../components/DateTimeField'
 import { todayISO } from '../lib/datetime'
 import { firstProblem } from '../lib/validate'
@@ -48,6 +49,7 @@ export default function ElectionForm({ draft, onNext }: { draft?: Draft; onNext?
   const { id } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  const limited = useAuth((s) => s.user?.electionAccess === 'selected')
   const [params] = useSearchParams()
   // The first-login screen and the Events menu open this page with ?type=award or ?type=election.
   const [type, setType] = useState<EventType>(draft?.type ?? (params.get('type') === 'award' ? 'award' : 'election'))
@@ -151,6 +153,8 @@ export default function ElectionForm({ draft, onNext }: { draft?: Draft; onNext?
       setBusy(false)
     }
   }
+
+  if (limited && !editing) return <Navigate to="/elections" replace />
 
   if (!ready) return error ? <p className="text-muted">{error}</p> : <FormPageSkeleton />
 

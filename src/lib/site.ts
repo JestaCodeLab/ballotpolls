@@ -3,7 +3,6 @@
 //   VITE_SUPPORT_EMAIL:    the address behind Contact > Email.
 //   VITE_WHATSAPP_NUMBER:  the number behind Contact > WhatsApp, with country code, digits only (233241234567).
 //   VITE_FACEBOOK_URL / VITE_INSTAGRAM_URL: the pages behind the footer's social icons.
-//   VITE_USSD_SHORTCODE:   what voters dial, e.g. *713*55#.
 
 export const SITE_NAME = 'BallotPolls'
 export const SITE_URL = ((import.meta.env.VITE_SITE_URL as string | undefined) ?? (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '')
@@ -14,7 +13,6 @@ const whatsappDigits = (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefin
 export const WHATSAPP_URL = whatsappDigits ? `https://wa.me/${whatsappDigits}` : undefined
 export const FACEBOOK_URL = (import.meta.env.VITE_FACEBOOK_URL as string | undefined) || 'https://www.facebook.com'
 export const INSTAGRAM_URL = (import.meta.env.VITE_INSTAGRAM_URL as string | undefined) || 'https://www.instagram.com'
-export const SHORTCODE = import.meta.env.VITE_USSD_SHORTCODE as string | undefined
 
 // Share-preview pictures live in public/og (see the README there). Pages without their own picture use the default.
 const OG_FILES = { default: 'banner.jpg', home: 'banner.jpg', events: 'banner.jpg' } as const

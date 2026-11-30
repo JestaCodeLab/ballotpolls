@@ -12,7 +12,6 @@ import { Skeleton } from '../components/Loading'
 import ElectionCover from '../components/ElectionCover'
 import NewEventMenu from '../components/NewEventMenu'
 
-const ENV_SHORTCODE = import.meta.env.VITE_USSD_SHORTCODE as string | undefined
 
 const greeting = () => {
   const h = new Date().getHours()
@@ -26,18 +25,24 @@ const n = (v: number) => v.toLocaleString()
 export default function Overview() {
   const user = useAuth((s) => s.user)
   const [data, setData] = useState<OverviewData | null>(null)
-  const [ussd, setUssd] = useState<{ shortcode: string } | null | undefined>(undefined)
+  const [shortcode, setShortcode] = useState<string>()
 
   useEffect(() => {
     api
       .get<OverviewData>('/overview')
       .then((r) => setData(r.data))
       .catch((err) => toast.fromError(err))
-    api
-      .get<{ shortcode: string } | null>('/organisation/ussd')
-      .then((r) => setUssd(r.data))
-      .catch(() => setUssd(null))
   }, [])
+
+  // Each event has its own USSD code, so the live event's is asked for once it is known.
+  const liveId = data?.live?.id
+  useEffect(() => {
+    if (!liveId) return
+    api
+      .get<{ shortcode: string } | null>(`/elections/${liveId}/ussd`)
+      .then((r) => setShortcode(r.data?.shortcode))
+      .catch(() => setShortcode(undefined))
+  }, [liveId])
 
   const firstName = user?.firstName
   const fresh = data !== null && data.totals.events === 0
@@ -72,7 +77,7 @@ export default function Overview() {
         <OverviewSkeleton />
       ) : (
         <>
-          {data.live && <LiveSection data={data} shortcode={ussd?.shortcode ?? ENV_SHORTCODE} />}
+          {data.live && <LiveSection data={data} shortcode={shortcode} />}
           <Stats data={data} />
           <section className="grid items-stretch gap-5 lg:grid-cols-3">
             <VotesChart daily={data.daily} className="lg:col-span-2" />

@@ -5,12 +5,13 @@ import NewEventMenu from '../components/NewEventMenu'
 import TypeChip from '../components/TypeChip'
 import { eventType } from '../lib/eventType'
 import { reportBulkDelete } from '../lib/bulk'
-import { CalendarX, CircleStop, Eye, Pencil, Search, SearchX, Trash2 } from 'lucide-react'
+import { CalendarX, CircleStop, Eye, Pencil, Search, SearchX, Trash2, Vote } from 'lucide-react'
 import { EmptyState, IconButton, IconLink, LinkButton, PageHeader, StatusChip } from '../components/ui'
 import Pagination from '../components/Pagination'
 import { usePaged } from '../lib/usePaged'
 import { formatDateTime, ghs } from '../lib/format'
 import { toast } from '../store/toast'
+import { useAuth } from '../store/auth'
 import { confirmDelete } from '../store/confirm'
 import { deleteElectionMessage } from '../lib/electionDelete'
 import { ElectionRowsSkeleton, Loading, TableViewSkeleton } from '../components/Loading'
@@ -42,6 +43,8 @@ export default function Elections() {
   const [query, setQuery] = useState('')
   const [view, setView] = useViewMode('elections')
   const [loaded, setLoaded] = useState(false)
+  // A team member limited to certain elections cannot create one.
+  const canCreate = useAuth((s) => s.user?.electionAccess !== 'selected')
 
   useEffect(() => {
     api
@@ -153,7 +156,7 @@ export default function Elections() {
       <PageHeader
         title="Events"
         subtitle="Each award or election has its own schedule, price per vote and event code."
-        action={<NewEventMenu />}
+        action={canCreate ? <NewEventMenu /> : undefined}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -248,6 +251,10 @@ export default function Elections() {
           (items.length ? (
             <EmptyState icon={SearchX} title={query.trim() ? 'No events match your search' : 'No events match this filter'}>
               {query.trim() ? 'Check the spelling, or search by the event code instead.' : 'Try another status to see the rest.'}
+            </EmptyState>
+          ) : !canCreate ? (
+            <EmptyState icon={Vote} title="No events to show">
+              Your organiser has not given you access to an event yet.
             </EmptyState>
           ) : (
             <EmptyState

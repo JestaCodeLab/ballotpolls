@@ -6,8 +6,8 @@ import Modal from '../Modal'
 import { downloadFlyer, renderFlyer, type FlyerData } from '../../lib/flyer'
 import { candidateShortUrl } from '../../lib/site'
 
-// The flyer for one candidate in one category, as the organiser would download it: this organisation's colours and USSD
-// code, the candidate's code and a QR code to their page. A super admin can look at it and save it.
+// The flyer for one candidate in one category, as the organiser would download it: the organisation's colours, the
+// election's USSD code, the candidate's code and a QR code to their page. A super admin can look at it and save it.
 export const adminFlyerData = (e: AdminElectionDetail, n: Nomination, categoryName: string): FlyerData => ({
   candidateName: n.candidate.name,
   photoUrl: n.candidate.imageUrl,
@@ -85,7 +85,7 @@ export default function FlyerModal({ election, nomination, categoryName, onClose
           </div>
         )}
       </div>
-      {!election.shortcode && <p className="mt-3 text-center text-[13px] text-muted">{election.organisation?.name ?? 'This organisation'} has no USSD code yet, so the flyer says "Dial the short code".</p>}
+      {!election.shortcode && <p className="mt-3 text-center text-[13px] text-muted">This election has no USSD code yet, so the flyer says "Dial the short code".</p>}
       <p className="mt-2 text-center text-[13px] text-muted">Saved as a 1200 × 1200 picture, in the organisation's own colours.</p>
     </Modal>
   )

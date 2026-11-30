@@ -23,8 +23,6 @@ import EventStages from '../components/EventStages'
 import VotingRules from '../components/VotingRules'
 import RegistrationCard from '../components/RegistrationCard'
 
-const ENV_SHORTCODE = import.meta.env.VITE_USSD_SHORTCODE as string | undefined
-
 export default function ElectionDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -94,15 +92,16 @@ export default function ElectionDetail() {
   // The candidate's flyer, made in the browser and saved as a picture.
   const [flyerFor, setFlyerFor] = useState<string | null>(null)
   const user = useAuth((s) => s.user)
-  // The USSD code a BallotPolls admin assigned to this organisation. undefined while loading, null when none yet.
+  // The USSD code a BallotPolls admin assigned to this election. undefined while loading, null when none yet.
   const [ussd, setUssd] = useState<{ shortcode: string; label: string } | null | undefined>(undefined)
-  const SHORTCODE = ussd?.shortcode ?? ENV_SHORTCODE
+  const shortcode = ussd?.shortcode
   useEffect(() => {
+    setUssd(undefined)
     api
-      .get<{ shortcode: string; label: string } | null>('/organisation/ussd')
+      .get<{ shortcode: string; label: string } | null>(`/elections/${id}/ussd`)
       .then((r) => setUssd(r.data))
       .catch(() => setUssd(null))
-  }, [])
+  }, [id])
   // The candidate whose details window is open.
   const [viewing, setViewing] = useState<{ n: Nomination; category: string } | null>(null)
   const makeFlyer = async (n: Nomination, categoryName: string) => {
@@ -116,7 +115,7 @@ export default function ElectionDetail() {
         categoryName,
         electionName: election.name,
         eventCode: election.eventCode,
-        shortcode: SHORTCODE,
+        shortcode,
         price: election.pricePerVote,
         closesAt: election.endsAt,
         brand: user?.organisation?.brand ?? undefined,
@@ -334,10 +333,10 @@ export default function ElectionDetail() {
         <aside className="flex min-w-[280px] flex-1 flex-col gap-4">
           <ElectionCover src={election.coverImageUrl} name={election.name} className="aspect-video w-full rounded-[14px]" />
           <div className="rounded-[14px] bg-ink p-6 text-[#e8efeb]">
-            {SHORTCODE ? (
+            {shortcode ? (
               <>
                 <div className="text-[13px] text-[#a9bbb3]">Voters dial</div>
-                <div className="mt-2 font-display text-4xl font-bold">{SHORTCODE}</div>
+                <div className="mt-2 font-display text-4xl font-bold">{shortcode}</div>
                 <div className="mt-2.5 text-[15px] leading-relaxed">
                   Then enter the candidate's code, shown as <strong className="rounded-md bg-accent px-2 py-0.5 text-ink">Code</strong> beside each name, and confirm.
                 </div>
@@ -347,11 +346,18 @@ export default function ElectionDetail() {
             ) : (
               <>
                 <div className="text-[13px] text-[#a9bbb3]">Voting by phone</div>
-                <div className="mt-2 text-base font-semibold">Your USSD code has not been assigned yet.</div>
-                <div className="mt-1.5 text-[13px] leading-relaxed text-[#a9bbb3]">BallotPolls sets it up for you once your elections and candidates are ready. Each candidate already has their code.</div>
+                <div className="mt-2 text-base font-semibold">This election has no USSD code yet.</div>
+                <div className="mt-1.5 text-[13px] leading-relaxed text-[#a9bbb3]">BallotPolls sets it up once the election and its candidates are ready. Each candidate already has their code.</div>
               </>
             )}
           </div>
+          {election.revenue !== undefined && (
+            <Card className="p-5">
+              <div className="text-sm font-semibold">Revenue (confirmed)</div>
+              <div className="mt-1.5 font-display text-3xl font-bold tracking-tight">{ghs(election.revenue)}</div>
+              <p className="mt-1 text-sm leading-relaxed text-muted">Paid by voters in this election.</p>
+            </Card>
+          )}
           <Card className="p-5">
             <div className="text-sm font-semibold">Price per vote</div>
             <div className="mt-1.5 font-display text-3xl font-bold tracking-tight">{ghs(election.pricePerVote)}</div>
@@ -372,7 +378,7 @@ export default function ElectionDetail() {
           nomination={viewing.n}
           categoryName={viewing.category}
           election={election}
-          shortcode={SHORTCODE}
+          shortcode={shortcode}
           canRemove={upcoming}
           onRemove={() => {
             const n = viewing.n

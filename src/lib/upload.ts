@@ -7,6 +7,8 @@ interface Signature {
   timestamp: number
   folder: string
   signature: string
+  // Present on a registration page's signature, which only accepts pictures.
+  allowedFormats?: string
 }
 
 // Signed upload straight to Cloudinary: the secret never leaves the server.
@@ -34,6 +36,7 @@ export async function uploadApplicantPhoto(eventCode: string, blob: Blob) {
   form.append('timestamp', String(s.timestamp))
   form.append('folder', s.folder)
   form.append('signature', s.signature)
+  if (s.allowedFormats) form.append('allowed_formats', s.allowedFormats)
   const res = await axios.post<{ secure_url: string; public_id: string }>(`https://api.cloudinary.com/v1_1/${s.cloudName}/image/upload`, form)
   return { imageUrl: res.data.secure_url, imagePublicId: res.data.public_id }
 }

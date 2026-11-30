@@ -40,6 +40,8 @@ const POLL_MS = 60_000
 export default function Topbar({ onMenu }: { onMenu?: () => void }) {
   const { pathname } = useLocation()
   const org = useAuth((s) => s.user?.organisation?.name)
+  // Notifications are the organiser's alone.
+  const isOrganiser = useAuth((s) => s.user?.role === 'orgadmin')
   const crumb = breadcrumb(pathname)
 
   return (
@@ -69,8 +71,12 @@ export default function Topbar({ onMenu }: { onMenu?: () => void }) {
         )}
       </nav>
       <div className="flex items-center gap-2">
-        <NotificationsMenu />
-        <span aria-hidden="true" className="mx-1.5 h-7 w-px bg-line" />
+        {isOrganiser && (
+          <>
+            <NotificationsMenu />
+            <span aria-hidden="true" className="mx-1.5 h-7 w-px bg-line" />
+          </>
+        )}
         <ProfileMenu />
       </div>
     </div>

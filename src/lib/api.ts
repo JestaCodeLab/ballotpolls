@@ -30,7 +30,14 @@ export interface AppNotification {
 export type Role = 'superadmin' | 'orgadmin' | 'results_checker' | 'electoral_commission'
 export type TeamRole = 'results_checker' | 'electoral_commission'
 
-export interface TeamMember {
+// Which elections a team member sees, and whether they see money.
+export interface MemberAccess {
+  electionAccess: 'all' | 'selected'
+  electionIds: string[]
+  canSeeRevenue: boolean
+}
+
+export interface TeamMember extends MemberAccess {
   id: string
   firstName: string
   lastName: string
@@ -55,6 +62,9 @@ export interface User {
   mustChangePassword?: boolean
   // True for a new account until it finishes or skips the first-time tour.
   showTour: boolean
+  // 'selected' for a team member limited to certain elections.
+  electionAccess?: 'all' | 'selected'
+  canSeeRevenue?: boolean
   // Only in the answer to registering: false when the verification SMS could not be sent.
   phoneCodeSent?: boolean
   // Only in the answer to registering: which of the two ways the code went out (SMS, email) were accepted.
@@ -123,6 +133,8 @@ export interface Election {
   categoryCount?: number
   candidateCount?: number
   totalVotes?: number
+  // GHS actually paid by voters. Only sent to people allowed to see money.
+  revenue?: number
   // Only in the super admin's list: whose election it is.
   organisation?: string
 }
@@ -164,7 +176,7 @@ export interface PublicElection {
   eventCode: string
   coverImageUrl?: string
   organisation?: string
-  // What voters dial for this election's organiser, once a BallotPolls admin has assigned one.
+  // What voters dial for this election, once a BallotPolls admin has assigned a code.
   shortcode?: string
   updatedAt?: string
 }
@@ -307,6 +319,11 @@ export interface AdminElectionRow {
   locked: boolean
 }
 
+// An election in its organisation's list, with the USSD code voters dial for it, if one is on.
+export interface AdminOrganisationElectionRow extends AdminElectionRow {
+  shortcode: string | null
+}
+
 export interface AdminOrganisationDetail {
   id: string
   name: string
@@ -315,9 +332,7 @@ export interface AdminOrganisationDetail {
   revenue: number
   paidOut: number
   organisers: { id: string; name: string; email: string; phone: string; phoneVerified: boolean; lastLoginAt?: string }[]
-  elections: AdminElectionRow[]
-  // The USSD code voters dial for this organisation, or null until one is assigned.
-  ussd: AdminUssdService | null
+  elections: AdminOrganisationElectionRow[]
   // Everything deleting the organisation would remove.
   counts: { organisers: number; elections: number; candidates: number; categories: number; payments: number; withdrawals: number }
 }
@@ -342,9 +357,12 @@ export interface AdminElectionDetail extends AdminElectionRow {
   description: string
   coverImageUrl?: string
   organisation?: { id: string; name: string }
-  // The organisation's flyer colours and USSD code, for making candidate flyers.
+  // The organisation's flyer colours and the election's USSD code, for making candidate flyers.
   brand?: { primary: string | null; accent: string | null } | null
+  // What voters dial, only while the code is on.
   shortcode?: string | null
+  // The election's USSD code even when switched off, or null until one is assigned.
+  ussd: AdminUssdService | null
 }
 
 /* ---------- Super admin SMS ---------- */
@@ -418,7 +436,12 @@ export interface AdminUssdService {
   // The name in the welcome line.
   label: string
   active: boolean
-  orgId: string
+  // The election this code votes in. null when its election was erased and no other has been chosen.
+  electionId: string | null
+  election?: string
+  electionStatus?: ElectionStatus
+  electionDeleted: boolean
+  orgId?: string
   organisation?: string
   // The two addresses to give Hubtel for this service. They carry the secret, so only super admins ever see them.
   interactionUrl: string
@@ -430,10 +453,9 @@ export interface CreatedOrganisation {
   organiserId: string
   // The organiser's first password, shown once.
   password: string
-  ussd: AdminUssdService | null
 }
 
-// What the dashboard's overview shows, from GET /overview. Money fields are missing for roles that may not see them.
+// What the dashboard's overview shows, from GET /overview, which only the organiser may call.
 export interface OverviewEvent {
   id: string
   name: string

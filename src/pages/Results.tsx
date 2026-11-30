@@ -33,8 +33,12 @@ const COL_MIN = 64
 
 // The same page serves organisers (their own elections) and super admins (every election, with its organisation named).
 export default function Results({ admin = false }: { admin?: boolean }) {
-  // Results checkers see votes only, never money.
-  const showRevenue = useAuth((s) => s.user?.role !== 'results_checker')
+  // Money is shown to super admins, organisers and team members given revenue access.
+  const showRevenue = useAuth((s) => admin || s.user?.canSeeRevenue === true)
+  // A team member who cannot create elections is not offered to.
+  const canCreate = useAuth((s) => s.user?.role !== 'results_checker' && s.user?.electionAccess !== 'selected')
+  // Confirmed money for one election, as the server counts it from payments.
+  const [revenue, setRevenue] = useState<{ id: string; value?: number }>()
   // ?election=<id> opens the page on that election, e.g. from its details page.
   const [params] = useSearchParams()
   const wanted = params.get('election')
@@ -67,18 +71,23 @@ export default function Results({ admin = false }: { admin?: boolean }) {
     if (!electionId) return
     try {
       if (admin) {
-        const { data } = await api.get<{ categories: Category[]; nominations: Nomination[] }>(`/admin/live/elections/${electionId}`)
+        const { data } = await api.get<{ categories: Category[]; nominations: Nomination[]; revenue: number }>(`/admin/live/elections/${electionId}`)
+        setRevenue({ id: electionId, value: data.revenue })
         setNoms(data.nominations)
         setCategories(data.categories)
       } else {
-        const { data } = await api.get<Nomination[]>(`/elections/${electionId}/nominations`)
+        const [{ data }, money] = await Promise.all([
+          api.get<Nomination[]>(`/elections/${electionId}/nominations`),
+          showRevenue ? api.get<Election>(`/elections/${electionId}`) : null,
+        ])
+        if (money) setRevenue({ id: electionId, value: money.data.revenue })
         setNoms(data)
       }
       setUpdatedAt(Date.now())
     } catch (err) {
       toast.fromError(err)
     }
-  }, [electionId, admin])
+  }, [electionId, admin, showRevenue])
 
   useEffect(() => {
     loadVotes()
@@ -136,9 +145,9 @@ export default function Results({ admin = false }: { admin?: boolean }) {
         <EmptyState
           icon={BarChart3}
           title="No elections yet"
-          action={admin ? undefined : <LinkButton to="/elections/new">Create an election</LinkButton>}
+          action={admin || !canCreate ? undefined : <LinkButton to="/elections/new">Create an election</LinkButton>}
         >
-          Once an election is open for voting, results appear here and update as votes come in.
+          Once an election you have access to is open for voting, results appear here and update as votes come in.
         </EmptyState>
       </>
     )
@@ -221,7 +230,7 @@ export default function Results({ admin = false }: { admin?: boolean }) {
             <div className="text-sm text-muted">Revenue (confirmed)</div>
             <StatIcon icon={Coins} />
           </div>
-          <div className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">{ghs(totalVotes * election.pricePerVote)}</div>
+          <div className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">{revenue?.id === election.id && revenue.value !== undefined ? ghs(revenue.value) : '—'}</div>
         </Card>}
       </section>
 

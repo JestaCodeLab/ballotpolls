@@ -4,7 +4,7 @@ import axios from 'axios'
 import { ArrowLeft, Phone } from 'lucide-react'
 import { api, type PublicCandidateDetail } from '../../lib/api'
 import { useSeo } from '../../lib/useSeo'
-import { SHORTCODE, SITE_NAME, absoluteUrl } from '../../lib/site'
+import { SITE_NAME, absoluteUrl } from '../../lib/site'
 import { useNow } from '../../lib/useNow'
 import { formatCountdown, ghs } from '../../lib/format'
 import { CandidatePhoto, Crumbs, Section } from '../../components/site/parts'
@@ -74,7 +74,7 @@ export default function CandidatePublic() {
   const others = othersByCategory[current.categoryId] ?? []
   const closed = election.status === 'closed'
   const clock = election.status === 'live' ? `Voting closes in ${formatCountdown(new Date(election.endsAt).getTime() - now)}` : election.status === 'upcoming' ? `Voting opens in ${formatCountdown(new Date(election.startsAt).getTime() - now)}` : 'Voting has closed'
-  const dial = election.shortcode ?? SHORTCODE
+  const dial = election.shortcode
   // Nobody can have voted before voting opens, so a count of zero would only be noise.
   const showVotes = election.status !== 'upcoming'
   const step = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white'
