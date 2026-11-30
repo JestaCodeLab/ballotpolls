@@ -1,29 +1,51 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage, type AdminUssdService } from '../../lib/api'
-import { Button, Input, Switch } from '../ui'
+import { Button, Input, Select, Switch } from '../ui'
 import Modal from '../Modal'
 import CopyField from './CopyField'
 import { toast } from '../../store/toast'
+import { disconnectUssd } from './disconnectUssd'
 
 interface Props {
-  orgId: string
-  orgName: string
+  // The election a new code is for. Not needed when changing an existing code.
+  election?: { id: string; name: string }
   // The service being changed, or undefined to assign a new one.
   service?: AdminUssdService | null
   onClose: () => void
   onSaved: () => void
 }
 
-// Assign a USSD code to an organisation, or change it. It also shows the two addresses to give Hubtel for that code.
-export default function UssdServiceModal({ orgId, orgName, service, onClose, onSaved }: Props) {
+// Assign a USSD code to an election, or change it, including moving it to another election. It also shows the two
+// addresses to give Hubtel for that code.
+export default function UssdServiceModal({ election, service, onClose, onSaved }: Props) {
   const editing = Boolean(service)
   const [shortcode, setShortcode] = useState(service?.shortcode ?? '')
-  const [label, setLabel] = useState(service?.label ?? '')
+  // A new code greets voters with the election's name unless something else is typed.
+  const [label, setLabel] = useState(service?.label ?? election?.name.slice(0, 80) ?? '')
+  // A code left on a deleted or erased election starts with nothing chosen.
+  const [electionId, setElectionId] = useState(service ? (service.electionDeleted ? '' : (service.electionId ?? '')) : (election?.id ?? ''))
+  // The elections an existing code can be moved to.
+  const [elections, setElections] = useState<{ id: string; name: string; organisation?: string; status: string }[] | null>(null)
   const [active, setActive] = useState(service?.active ?? true)
   const [busy, setBusy] = useState(false)
   // After creating, the window stays open on the addresses, because they are what happens next.
   const [saved, setSaved] = useState<AdminUssdService | null>(null)
   const shown = saved ?? service ?? null
+  const moving = editing && Boolean(electionId) && electionId !== service!.electionId
+
+  useEffect(() => {
+    if (!editing) return
+    api
+      .get<{ id: string; name: string; organisation?: string; status: string }[]>('/admin/live/elections')
+      .then((r) => setElections(r.data))
+      .catch((e) => toast.error(errorMessage(e)))
+  }, [editing])
+
+  const disconnect = async () => {
+    if (!(await disconnectUssd(service!))) return
+    onSaved()
+    onClose()
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -32,8 +54,8 @@ export default function UssdServiceModal({ orgId, orgName, service, onClose, onS
     setBusy(true)
     try {
       const { data } = editing
-        ? await api.patch<AdminUssdService>(`/admin/ussd-services/${service!.id}`, { shortcode: shortcode.trim(), label: label.trim(), active })
-        : await api.post<AdminUssdService>('/admin/ussd-services', { orgId, shortcode: shortcode.trim(), label: label.trim() })
+        ? await api.patch<AdminUssdService>(`/admin/ussd-services/${service!.id}`, { shortcode: shortcode.trim(), label: label.trim(), active, electionId: electionId || undefined })
+        : await api.post<AdminUssdService>('/admin/ussd-services', { electionId, shortcode: shortcode.trim(), label: label.trim() })
       toast.success(editing ? 'USSD code updated' : 'USSD code assigned', data.shortcode)
       onSaved()
       if (editing) onClose()
@@ -48,7 +70,7 @@ export default function UssdServiceModal({ orgId, orgName, service, onClose, onS
   return (
     <Modal
       title={saved ? 'USSD code assigned' : editing ? 'Edit USSD code' : 'Assign a USSD code'}
-      description={saved ? 'Now give Hubtel these two addresses for this code.' : orgName}
+      description={saved ? 'Now give Hubtel these two addresses for this code.' : editing ? service!.election : election?.name}
       size="lg"
       onClose={onClose}
       footer={
@@ -56,6 +78,11 @@ export default function UssdServiceModal({ orgId, orgName, service, onClose, onS
           <Button onClick={onClose}>Done</Button>
         ) : (
           <>
+            {service?.electionId && (
+              <Button variant="secondary" onClick={disconnect} disabled={busy} className="mr-auto text-danger">
+                Disconnect code
+              </Button>
+            )}
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -68,6 +95,20 @@ export default function UssdServiceModal({ orgId, orgName, service, onClose, onS
     >
       {!saved && (
         <form onSubmit={submit} noValidate className="space-y-4">
+          {editing && (
+            <Select
+              label="Election"
+              value={electionId}
+              onChange={setElectionId}
+              placeholder={elections ? 'Choose an election' : 'Loading…'}
+              options={(elections ?? []).map((e) => ({ value: e.id, label: `${e.name}${e.organisation ? ` · ${e.organisation}` : ''} (${e.status})` }))}
+            />
+          )}
+          {moving && (
+            <p className="-mt-2 text-[13px] leading-relaxed text-danger">
+              Saving moves this code: dialling it will vote in the chosen election only. Check that the name in the welcome line still fits, and replace flyers that show the code for the old election.
+            </p>
+          )}
           <Input label="USSD code" hint="(as Hubtel gave it)" placeholder="*713*2861#" value={shortcode} onChange={(e) => setShortcode(e.target.value)} />
           <Input label="Name in the welcome line" hint='("Welcome to …")' placeholder="Ghana Youth Awards" value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} />
           {editing && (

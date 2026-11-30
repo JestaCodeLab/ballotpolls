@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Clock } from 'lucide-react'
 import { api, type PublicElectionDetail } from '../../lib/api'
 import { useSeo } from '../../lib/useSeo'
-import { SHORTCODE, SITE_NAME, absoluteUrl } from '../../lib/site'
+import { SITE_NAME, absoluteUrl } from '../../lib/site'
 import { useNow } from '../../lib/useNow'
 import { formatCountdown, formatDateTime, formatRange, ghs } from '../../lib/format'
 import ElectionCover from '../../components/ElectionCover'
@@ -39,7 +39,7 @@ export default function EventDetail() {
           title: `${e.name} | Vote by phone | ${SITE_NAME}`,
           description: (
             e.description?.trim() ||
-            `Vote in ${e.name}. ${e.shortcode ?? SHORTCODE ? `Dial ${e.shortcode ?? SHORTCODE} and enter your candidate's code.` : "Dial the short code and enter your candidate's code."} ${ghs(e.pricePerVote)} per vote. ${formatRange(e.startsAt, e.endsAt)}.`
+            `Vote in ${e.name}. ${e.shortcode ? `Dial ${e.shortcode} and enter your candidate's code.` : "Dial the short code and enter your candidate's code."} ${ghs(e.pricePerVote)} per vote. ${formatRange(e.startsAt, e.endsAt)}.`
           ).slice(0, 300),
           path,
           image: e.coverImageUrl,
@@ -89,7 +89,7 @@ export default function EventDetail() {
     )
 
   const category = e.categories.find((c) => c.id === tab) ?? e.categories[0]
-  const dial = e.shortcode ?? SHORTCODE
+  const dial = e.shortcode
   const closes = new Date(e.endsAt).getTime() - now
   const opens = new Date(e.startsAt).getTime() - now
   const clock = e.status === 'live' ? `Voting closes in ${formatCountdown(closes)}` : e.status === 'upcoming' ? `Voting opens in ${formatCountdown(opens)}` : 'Voting has closed'

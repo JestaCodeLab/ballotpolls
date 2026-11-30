@@ -5,6 +5,8 @@ import { api, errorMessage, type AdminElectionDetail, type Category, type Nomina
 import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatIcon, StatusChip } from '../../components/ui'
 import AddCandidatesModal from '../../components/admin/AddCandidatesModal'
 import FlyerModal, { adminFlyerData } from '../../components/admin/FlyerModal'
+import UssdServiceModal from '../../components/admin/UssdServiceModal'
+import { disconnectUssd } from '../../components/admin/disconnectUssd'
 import { downloadFlyer } from '../../lib/flyer'
 import ElectionCover from '../../components/ElectionCover'
 import { DetailPageSkeleton } from '../../components/Loading'
@@ -38,6 +40,7 @@ export default function AdminElectionDetailPage() {
   // The candidate whose flyer is open, and the one being saved straight from the list.
   const [flyer, setFlyer] = useState<{ n: Nomination; category: string } | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
+  const [editingUssd, setEditingUssd] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -205,7 +208,38 @@ export default function AdminElectionDetailPage() {
               </dl>
             </Card>
           </div>
-          <ElectionCover src={e.coverImageUrl} name={e.name} className="aspect-video w-full rounded-[14px]" />
+          <div className="space-y-5">
+            <ElectionCover src={e.coverImageUrl} name={e.name} className="aspect-video w-full rounded-[14px]" />
+            <Card>
+              <h2 className="mb-2 font-display text-xl font-bold">USSD voting code</h2>
+              {e.ussd ? (
+                <>
+                  <div className="font-display text-3xl font-bold tracking-tight">{e.ussd.shortcode}</div>
+                  <div className="mt-1 text-sm text-muted">
+                    "Welcome to {e.ussd.label}" · {e.ussd.active ? 'on' : 'switched off'}
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm leading-relaxed text-muted">
+                  No USSD code yet. Assign the one Hubtel gave for this election, and voters can start voting by phone. A disconnected code can be assigned again by typing it. To move a code straight from another election, use the{' '}
+                  <Link to="/admin/ussd" className="font-semibold text-brand hover:underline">
+                    USSD codes
+                  </Link>{' '}
+                  page.
+                </p>
+              )}
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button type="button" variant="secondary" onClick={() => setEditingUssd(true)}>
+                  {e.ussd ? 'Edit code and Hubtel addresses' : 'Assign a USSD code'}
+                </Button>
+                {e.ussd && (
+                  <Button type="button" variant="secondary" onClick={async () => (await disconnectUssd(e.ussd!)) && load()} className="text-danger">
+                    Disconnect code
+                  </Button>
+                )}
+              </div>
+            </Card>
+          </div>
         </section>
       )}
 
@@ -278,6 +312,7 @@ export default function AdminElectionDetailPage() {
           )}
         </section>
       )}
+      {editingUssd && <UssdServiceModal election={{ id: e.id, name: e.name }} service={e.ussd} onClose={() => setEditingUssd(false)} onSaved={load} />}
       {adding && <AddCandidatesModal electionId={e.id} categoryId={adding.category} onClose={() => setAdding(null)} onDone={load} />}
       {flyer && <FlyerModal election={e} nomination={flyer.n} categoryName={flyer.category} onClose={() => setFlyer(null)} />}
     </>
