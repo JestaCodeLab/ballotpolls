@@ -2,6 +2,21 @@ import axios from 'axios'
 
 export const api = axios.create({ baseURL: '/api', withCredentials: true })
 
+export interface SessionTimes {
+  sessionExpiresAt: string
+  sessionMaxExpiresAt: string
+}
+
+// Sign-in is waiting for the code sent by SMS and email.
+export interface TwoFactorChallenge {
+  challenge: string
+  phone: string
+  email: string
+  codeBy: { sms: boolean; email: boolean }
+  expiresInMinutes: number
+  trustDays: number
+}
+
 export const errorMessage = (e: unknown): string => {
   if (axios.isAxiosError(e)) {
     // Validation errors carry per-field messages: show the first one instead of "Validation failed".
@@ -70,7 +85,9 @@ export interface User {
   // Only in the answer to registering: which of the two ways the code went out (SMS, email) were accepted.
   codeBy?: { sms: boolean; email: boolean }
   // When the current session ends (ISO). The app warns shortly before.
+  // When the session ends if nothing more happens, and the latest it can run to however active the person is.
   sessionExpiresAt?: string
+  sessionMaxExpiresAt?: string
   notificationPrefs: NotificationPrefs
   organisation?: { id: string; name: string; logoUrl?: string; brand?: { primary: string | null; accent: string | null } | null } | null
 }

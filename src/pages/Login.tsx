@@ -2,6 +2,8 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell'
 import { useAuth } from '../store/auth'
+import LoginCode from '../components/LoginCode'
+import type { TwoFactorChallenge } from '../lib/api'
 import { Button, Input, PasswordInput } from '../components/ui'
 import { toast } from '../store/toast'
 import { firstProblem } from '../lib/validate'
@@ -14,6 +16,9 @@ export default function Login() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
+
+  const done = () => navigate(homeFor(useAuth.getState().user?.role ?? 'orgadmin'), { replace: true })
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -25,14 +30,29 @@ export default function Login() {
     if (problem) return toast.error(problem)
     setBusy(true)
     try {
-      await login(phone, password)
-      navigate(homeFor(useAuth.getState().user?.role ?? 'orgadmin'), { replace: true })
+      const next = await login(phone, password)
+      if (next) setChallenge(next)
+      else done()
     } catch (err) {
       toast.fromError(err)
     } finally {
       setBusy(false)
     }
   }
+
+  if (challenge)
+    return (
+      <AuthShell mode="login">
+        <LoginCode
+          challenge={challenge}
+          onDone={done}
+          onBack={() => {
+            setChallenge(null)
+            setPassword('')
+          }}
+        />
+      </AuthShell>
+    )
 
   return (
     <AuthShell mode="login">
