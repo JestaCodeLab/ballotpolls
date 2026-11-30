@@ -2,12 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import ImagePicker from '../components/ImagePicker'
 import ElectionCover from '../components/ElectionCover'
 import { uploadToCloudinary } from '../lib/upload'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { api, errorMessage, type Election } from '../lib/api'
 import { Banner, Button, Card, Input, LinkButton, PageHeader, Textarea } from '../components/ui'
 import { formatDateTime, fromLocalInput, ghs, toLocalInput } from '../lib/format'
 import { FormPageSkeleton } from '../components/Loading'
 import { toast } from '../store/toast'
+import { useAuth } from '../store/auth'
 import DateTimeField from '../components/DateTimeField'
 import { todayISO } from '../lib/datetime'
 import { firstProblem } from '../lib/validate'
@@ -18,6 +19,7 @@ export default function ElectionForm() {
   const { id } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  const limited = useAuth((s) => s.user?.electionAccess === 'selected')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [startsAt, setStartsAt] = useState('')
@@ -109,6 +111,8 @@ export default function ElectionForm() {
       setBusy(false)
     }
   }
+
+  if (limited && !editing) return <Navigate to="/elections" replace />
 
   if (!ready) return error ? <p className="text-muted">{error}</p> : <FormPageSkeleton />
 

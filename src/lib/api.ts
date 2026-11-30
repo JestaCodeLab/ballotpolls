@@ -30,7 +30,14 @@ export interface AppNotification {
 export type Role = 'superadmin' | 'orgadmin' | 'results_checker' | 'electoral_commission'
 export type TeamRole = 'results_checker' | 'electoral_commission'
 
-export interface TeamMember {
+// Which elections a team member sees, and whether they see money.
+export interface MemberAccess {
+  electionAccess: 'all' | 'selected'
+  electionIds: string[]
+  canSeeRevenue: boolean
+}
+
+export interface TeamMember extends MemberAccess {
   id: string
   firstName: string
   lastName: string
@@ -55,6 +62,9 @@ export interface User {
   mustChangePassword?: boolean
   // True for a new account until it finishes or skips the first-time tour.
   showTour: boolean
+  // 'selected' for a team member limited to certain elections.
+  electionAccess?: 'all' | 'selected'
+  canSeeRevenue?: boolean
   // Only in the answer to registering: false when the verification SMS could not be sent.
   phoneCodeSent?: boolean
   // Only in the answer to registering: which of the two ways the code went out (SMS, email) were accepted.
@@ -114,6 +124,8 @@ export interface Election {
   categoryCount?: number
   candidateCount?: number
   totalVotes?: number
+  // GHS actually paid by voters. Only sent to people allowed to see money.
+  revenue?: number
   // Only in the super admin's list: whose election it is.
   organisation?: string
 }

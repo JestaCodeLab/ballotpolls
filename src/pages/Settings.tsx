@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Mail, RefreshCw, Trash2, UserPlus } from 'lucide-react'
-import { api, errorMessage, type NotificationPrefs, type TeamMember, type TeamRole, type User } from '../lib/api'
+import { Mail, RefreshCw, Trash2, UserPlus, SlidersHorizontal } from 'lucide-react'
+import { api, errorMessage, type Election, type MemberAccess, type NotificationPrefs, type TeamMember, type TeamRole, type User } from '../lib/api'
 import { useAuth } from '../store/auth'
 import { toast } from '../store/toast'
 import { Avatar, Button, Card, IconButton, Input, PageHeader, Select, Switch, PasswordInput } from '../components/ui'
@@ -9,6 +9,7 @@ import Modal from '../components/Modal'
 import DataTable, { type Column } from '../components/DataTable'
 import { confirmDelete } from '../store/confirm'
 import { ROLE_INFO, TEAM_ROLE_OPTIONS } from '../lib/roles'
+import { AccessFields, EditAccessModal, NO_LIMIT, accessSummary } from '../components/TeamAccess'
 import { firstProblem, isEmail } from '../lib/validate'
 import { cleanPhoneInput, formatPhone, isGhanaPhone, toLocalPhone } from '../lib/phone'
 import { DEFAULT_BRAND, MIN_ACCENT_CONTRAST, MIN_MAIN_CONTRAST, PRESETS, contrast, isHex, mix, onColor } from '../lib/color'
@@ -389,9 +390,10 @@ function NotificationsSection() {
 
 const roleChip = (role: string) => (role === 'orgadmin' ? 'bg-brand-tint text-[#0b5a43]' : role === 'electoral_commission' ? 'bg-[#dfe9fb] text-[#1f3f7a]' : 'bg-[#e6ede9] text-[#3f4f49]')
 
-function InviteModal({ onClose, onInvited }: { onClose: () => void; onInvited: (m: TeamMember) => void }) {
+function InviteModal({ elections, onClose, onInvited }: { elections: Election[] | null; onClose: () => void; onInvited: (m: TeamMember) => void }) {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '' })
   const [role, setRole] = useState<TeamRole>('electoral_commission')
+  const [access, setAccess] = useState<MemberAccess>(NO_LIMIT)
   const [busy, setBusy] = useState(false)
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: k === 'phone' ? cleanPhoneInput(e.target.value) : e.target.value }))
 
@@ -408,7 +410,7 @@ function InviteModal({ onClose, onInvited }: { onClose: () => void; onInvited: (
     if (problem) return toast.error(problem)
     setBusy(true)
     try {
-      const { data } = await api.post<TeamMember>('/team', { ...form, role })
+      const { data } = await api.post<TeamMember>('/team', { ...form, role, ...access })
       onInvited(data)
       toast.success('Invitation sent', `We emailed ${data.email} a temporary password.`)
       onClose()
@@ -446,6 +448,7 @@ function InviteModal({ onClose, onInvited }: { onClose: () => void; onInvited: (
           <Select label="Role" value={role} onChange={(v) => setRole(v as TeamRole)} options={TEAM_ROLE_OPTIONS} />
           <p className="mt-1.5 text-[13px] text-muted">{ROLE_INFO[role].description}</p>
         </div>
+        <AccessFields value={access} onChange={setAccess} elections={elections} />
       </form>
     </Modal>
   )
@@ -458,11 +461,16 @@ function TeamSection() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const [refreshing, setRefreshing] = useState(false)
+  // For choosing which elections a member can access.
+  const [elections, setElections] = useState<Election[] | null>(null)
+  const [editing, setEditing] = useState<TeamMember | null>(null)
 
   const load = useCallback(async () => {
     setRefreshing(true)
     try {
-      setMembers((await api.get<TeamMember[]>('/team')).data)
+      const [team, list] = await Promise.all([api.get<TeamMember[]>('/team'), api.get<Election[]>('/elections')])
+      setMembers(team.data)
+      setElections(list.data)
     } catch (err) {
       toast.fromError(err)
       setMembers((list) => list ?? [])
@@ -543,6 +551,12 @@ function TeamSection() {
         ),
     },
     {
+      key: 'access',
+      header: 'Access',
+      sortValue: (m) => accessSummary(m, elections),
+      cell: (m) => <span className="text-sm">{m.role === 'orgadmin' ? 'Everything' : accessSummary(m, elections)}</span>,
+    },
+    {
       key: 'status',
       header: 'Status',
       sortValue: (m) => m.status,
@@ -561,6 +575,9 @@ function TeamSection() {
       cell: (m) =>
         m.id !== me.id && m.role !== 'orgadmin' ? (
           <div className="flex justify-end gap-2">
+            <IconButton label="Change access" disabled={busyId === m.id} onClick={() => setEditing(m)}>
+              <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+            </IconButton>
             <IconButton label="Resend invitation" disabled={busyId === m.id} onClick={() => void resend(m)}>
               <Mail size={16} strokeWidth={1.8} aria-hidden="true" />
             </IconButton>
@@ -600,10 +617,11 @@ function TeamSection() {
       {members === null ? (
         <p className="text-sm text-muted">Loading…</p>
       ) : (
-        <DataTable caption="Team members" columns={columns} rows={members} rowKey={(m) => m.id} minWidth={760} initialSort={{ key: 'name', dir: 'asc' }} />
+        <DataTable caption="Team members" columns={columns} rows={members} rowKey={(m) => m.id} minWidth={940} initialSort={{ key: 'name', dir: 'asc' }} />
       )}
       {members !== null && members.length <= 1 && <p className="text-sm text-muted">No one else is on your team yet. Invite someone and they will get an email with a temporary password.</p>}
-      {inviting && <InviteModal onClose={() => setInviting(false)} onInvited={(m) => setMembers((list) => [...(list ?? []), m])} />}
+      {editing && <EditAccessModal member={editing} elections={elections} onClose={() => setEditing(null)} onSaved={replace} />}
+      {inviting && <InviteModal elections={elections} onClose={() => setInviting(false)} onInvited={(m) => setMembers((list) => [...(list ?? []), m])} />}
     </Section>
   )
 }

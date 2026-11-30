@@ -334,6 +334,13 @@ export default function ElectionDetail() {
               </>
             )}
           </div>
+          {election.revenue !== undefined && (
+            <Card className="p-5">
+              <div className="text-sm font-semibold">Revenue (confirmed)</div>
+              <div className="mt-1.5 font-display text-3xl font-bold tracking-tight">{ghs(election.revenue)}</div>
+              <p className="mt-1 text-sm leading-relaxed text-muted">Paid by voters in this election.</p>
+            </Card>
+          )}
           <Card className="p-5">
             <div className="text-sm font-semibold">Price per vote</div>
             <div className="mt-1.5 font-display text-3xl font-bold tracking-tight">{ghs(election.pricePerVote)}</div>

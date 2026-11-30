@@ -8,6 +8,7 @@ import Pagination from '../components/Pagination'
 import { usePaged } from '../lib/usePaged'
 import { formatDateTime, ghs } from '../lib/format'
 import { toast } from '../store/toast'
+import { useAuth } from '../store/auth'
 import { confirmDelete } from '../store/confirm'
 import { deleteElectionMessage } from '../lib/electionDelete'
 import { ElectionRowsSkeleton, Loading, TableViewSkeleton } from '../components/Loading'
@@ -30,6 +31,8 @@ export default function Elections() {
   const [query, setQuery] = useState('')
   const [view, setView] = useViewMode('elections')
   const [loaded, setLoaded] = useState(false)
+  // A team member limited to certain elections cannot create one.
+  const canCreate = useAuth((s) => s.user?.electionAccess !== 'selected')
 
   useEffect(() => {
     api
@@ -140,7 +143,7 @@ export default function Elections() {
       <PageHeader
         title="Elections"
         subtitle="Each election has its own schedule, price per vote and event code."
-        action={<LinkButton to="/elections/new">New election</LinkButton>}
+        action={canCreate ? <LinkButton to="/elections/new">New election</LinkButton> : undefined}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="tablist" className="flex flex-wrap gap-2">
@@ -224,6 +227,10 @@ export default function Elections() {
           (items.length ? (
             <EmptyState icon={SearchX} title={query.trim() ? 'No elections match your search' : 'No elections match this filter'}>
               {query.trim() ? 'Check the spelling, or search by the event code instead.' : 'Try another status to see the rest.'}
+            </EmptyState>
+          ) : !canCreate ? (
+            <EmptyState icon={Vote} title="No elections to show">
+              Your organiser has not given you access to an election yet.
             </EmptyState>
           ) : (
             <EmptyState icon={Vote} title="No elections yet" action={<LinkButton to="/elections/new">New election</LinkButton>}>
