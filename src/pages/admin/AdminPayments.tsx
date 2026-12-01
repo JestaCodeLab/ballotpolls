@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { CreditCard, RefreshCw } from 'lucide-react'
+import { CreditCard, Download, RefreshCw } from 'lucide-react'
 import { api, errorMessage, type AdminPayment, type PaymentStatus } from '../../lib/api'
 import { toast } from '../../store/toast'
-import { EmptyState, IconButton, PageHeader, Select } from '../../components/ui'
+import { Button, EmptyState, IconButton, PageHeader, Select } from '../../components/ui'
+import DatePicker from '../../components/DatePicker'
+import { downloadCsv } from '../../lib/download'
+import { todayISO } from '../../lib/datetime'
 import DataTable, { type Column } from '../../components/DataTable'
 import { TableViewSkeleton } from '../../components/Loading'
 import { PaymentChip, SearchBox, useAdminList } from '../../components/admin/parts'
@@ -49,8 +52,27 @@ const FILTERS: { value: string; label: string }[] = [
 export default function AdminPayments() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
-  const { rows, total, loaded, reload, pagination } = useAdminList<AdminPayment>('payments', { q: q.trim() || undefined, status: (status as PaymentStatus) || undefined })
+  // Days written 2026-12-31, or '' for no limit. Both ends are included.
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const filters = { q: q.trim() || undefined, status: (status as PaymentStatus) || undefined, from: from || undefined, to: to || undefined }
+  const { rows, total, loaded, reload, pagination } = useAdminList<AdminPayment>('payments', filters)
   const [checking, setChecking] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const filtered = Boolean(q || status || from || to)
+
+  // Everything matching the filters, not just this page.
+  const exportCsv = async () => {
+    setExporting(true)
+    try {
+      const range = from || to ? `_${from || 'start'}_to_${to || todayISO()}` : `_${todayISO()}`
+      await downloadCsv('/admin/payments/export', filters, `ballotpolls-payments${range}.csv`)
+    } catch {
+      toast.error('Could not export the payments', 'Please try again.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   // Asks Hubtel about a waiting payment now, or re-sends the "vote counted" message to Hubtel for a finished one.
   const check = async (p: AdminPayment) => {
@@ -85,16 +107,43 @@ export default function AdminPayments() {
 
   return (
     <>
-      <PageHeader title="Payments" subtitle="Every vote payment, newest first. Search to find a specific one." />
+      <PageHeader
+        title="Payments"
+        subtitle="Every vote payment, newest first. Search to find a specific one."
+        action={
+          <Button variant="secondary" onClick={exportCsv} disabled={exporting || !loaded || total === 0} className="gap-2">
+            <Download size={17} strokeWidth={1.8} aria-hidden="true" />
+            {exporting ? 'Exporting…' : 'Export CSV'}
+          </Button>
+        }
+      />
       <div className="flex flex-wrap items-end gap-3">
         <SearchBox value={q} onChange={setQ} label="Search payments" placeholder="Reference (BPL-…) or voter phone" />
         <Select label="Status" hideLabel value={status} options={FILTERS} onChange={setStatus} className="w-44" />
+        <div className="w-40">
+          <DatePicker ariaLabel="From date" placeholder="From date" value={from} onChange={setFrom} max={to || todayISO()} />
+        </div>
+        <div className="w-40">
+          <DatePicker ariaLabel="To date" placeholder="To date" value={to} onChange={setTo} min={from || undefined} max={todayISO()} />
+        </div>
+        {(from || to) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFrom('')
+              setTo('')
+            }}
+            className="min-h-[46px] rounded-[10px] px-3 text-sm font-semibold text-brand hover:bg-brand-tint"
+          >
+            Clear dates
+          </button>
+        )}
       </div>
       {!loaded ? (
         <TableViewSkeleton />
       ) : total === 0 ? (
-        <EmptyState icon={CreditCard} title={q || status ? 'No match' : 'No payments yet'}>
-          {q || status ? 'Try another reference, number or status.' : 'Payments appear here as voters pay.'}
+        <EmptyState icon={CreditCard} title={filtered ? 'No match' : 'No payments yet'}>
+          {filtered ? 'Try another reference, number, status or date range.' : 'Payments appear here as voters pay.'}
         </EmptyState>
       ) : (
         <DataTable columns={columns} rows={rows} rowKey={(p) => p.id} caption="Payments" serverPagination={pagination} noun="payments" minWidth={900} />
