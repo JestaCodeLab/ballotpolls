@@ -11,6 +11,7 @@ import { toast } from '../store/toast'
 import { Skeleton } from '../components/Loading'
 import ElectionCover from '../components/ElectionCover'
 import NewEventMenu from '../components/NewEventMenu'
+import ChartTooltip, { alignFor } from '../components/ChartTooltip'
 
 
 const greeting = () => {
@@ -294,14 +295,23 @@ function VotesChart({ daily, className = '' }: { daily: OverviewData['daily']; c
       </div>
 
       <div className={`flex h-[190px] items-end border-b border-line pt-2.5 ${range === 7 ? 'gap-3' : 'gap-1'}`}>
-        {points.map((p, i) => (
-          <div
-            key={p.date}
-            title={`${p.date}: ${n(p.votes)} votes`}
-            style={{ height: total === 0 ? 6 : Math.max(6, Math.round((p.votes / max) * 170)) }}
-            className={`min-w-0 flex-1 rounded-t-md ${total === 0 ? 'bg-[#e6ede9]' : p === peak ? 'bg-accent' : i === points.length - 1 ? 'bg-brand-dark' : 'bg-brand'}`}
-          />
-        ))}
+        {points.map((p, i) => {
+          const height = total === 0 ? 6 : Math.max(6, Math.round((p.votes / max) * 170))
+          const day = new Date(`${p.date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+          return (
+            // The whole column answers to the pointer, so a day with few votes is as easy to point at as a busy one.
+            <button key={p.date} type="button" aria-label={`${day}: ${n(p.votes)} votes`} className="group relative flex h-full min-w-0 flex-1 items-end rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <span
+                style={{ height }}
+                className={`w-full rounded-t-md group-hover:brightness-90 ${total === 0 ? 'bg-[#e6ede9]' : p === peak ? 'bg-accent' : i === points.length - 1 ? 'bg-brand-dark' : 'bg-brand'}`}
+              />
+              <ChartTooltip align={alignFor(i, points.length, Math.ceil(points.length / 4))} bottom={`${height + 8}px`}>
+                <strong className="block whitespace-nowrap text-sm">{n(p.votes)} vote{p.votes === 1 ? '' : 's'}</strong>
+                <span className="whitespace-nowrap text-[#b7c7bf]">{day}</span>
+              </ChartTooltip>
+            </button>
+          )
+        })}
       </div>
       <div aria-hidden="true" className={`flex text-xs text-muted ${range === 7 ? 'gap-3' : 'gap-1'}`}>
         {points.map((p, i) => (

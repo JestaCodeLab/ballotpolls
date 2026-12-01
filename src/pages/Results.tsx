@@ -8,6 +8,7 @@ import { ghs } from '../lib/format'
 import { toast } from '../store/toast'
 import { confirmDelete } from '../store/confirm'
 import { ChartSkeleton, Loading, Skeleton } from '../components/Loading'
+import ChartTooltip, { alignFor } from '../components/ChartTooltip'
 
 const POLL_MS = 10_000
 
@@ -28,6 +29,9 @@ const niceAxis = (top: number) => {
 }
 
 const CHART_H = 260
+// Room above the tallest possible bar for its vote count and its hover details. The chart scrolls sideways, which also
+// cuts off anything drawn above it, so the room has to be inside.
+const HEADROOM = 160
 // Each candidate gets at least this much width, so long lists scroll sideways instead of squeezing.
 const COL_MIN = 64
 
@@ -116,6 +120,10 @@ export default function Results({ admin = false }: { admin?: boolean }) {
   const categoryTotal = rows.reduce((s, n) => s + n.voteCount, 0)
   const totalVotes = noms.reduce((s, n) => s + n.voteCount, 0)
   const axis = niceAxis(rows[0]?.voteCount ?? 0)
+  // Large counts need a wider axis and wider columns, or the figures are cut off or run into each other.
+  const digits = axis.max.toLocaleString().length
+  const axisWidth = Math.max(32, digits * 8)
+  const colMin = Math.max(COL_MIN, digits * 10 + 8)
   const ticks = Array.from({ length: Math.round(axis.max / axis.step) + 1 }, (_, i) => i * axis.step)
 
   if (elections === null)
@@ -258,14 +266,14 @@ export default function Results({ admin = false }: { admin?: boolean }) {
           </div>
 
           <Card className="p-4 sm:p-6">
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="font-display text-[22px] font-bold">{tabs.find((t) => t.id === activeId)?.name}</h2>
               <span className="text-sm text-muted">{categoryTotal.toLocaleString()} votes in this category</span>
             </div>
 
             <div className="overflow-x-auto">
-              <div className="flex gap-2 sm:gap-3" style={{ minWidth: 48 + rows.length * COL_MIN }}>
-                <div aria-hidden="true" className="relative w-8 shrink-0 sm:w-11" style={{ height: CHART_H }}>
+              <div className="flex gap-2 sm:gap-3" style={{ minWidth: axisWidth + 16 + rows.length * colMin, paddingTop: HEADROOM }}>
+                <div aria-hidden="true" className="relative shrink-0" style={{ height: CHART_H, width: axisWidth }}>
                   {ticks.map((t) => (
                     <span
                       key={t}
@@ -307,18 +315,15 @@ export default function Results({ admin = false }: { admin?: boolean }) {
                             >
                               {n.voteCount.toLocaleString()}
                             </span>
-                            <span
-                              role="tooltip"
-                              className="pointer-events-none absolute left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-[10px] bg-ink px-3 py-2.5 text-left text-[13px] leading-snug text-white shadow-lg group-hover:block group-focus-visible:block"
-                              style={{ bottom: `calc(${h}% + 34px)` }}
-                            >
+                            <ChartTooltip align={alignFor(i, rows.length, Math.floor(rows.length / 2))} bottom={`calc(${h}% + 34px)`}>
                               <strong className="block text-sm">{n.candidate.name}</strong>
-                              {n.voteCount.toLocaleString()} votes · {share}% of category
-                              <br />
+                              <span className="block whitespace-nowrap">
+                                {n.voteCount.toLocaleString()} votes · {share}% of category
+                              </span>
                               <span className="text-[#b7c7bf]">
                                 Rank {i + 1} of {rows.length}
                               </span>
-                            </span>
+                            </ChartTooltip>
                           </button>
                         )
                       })}
