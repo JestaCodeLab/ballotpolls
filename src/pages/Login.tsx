@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell'
 import { useAuth } from '../store/auth'
 import LoginCode from '../components/LoginCode'
+import Turnstile, { TURNSTILE_SITE_KEY } from '../components/Turnstile'
 import type { TwoFactorChallenge } from '../lib/api'
 import { Button, Input, PasswordInput } from '../components/ui'
 import { toast } from '../store/toast'
@@ -16,6 +17,8 @@ export default function Login() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [token, setToken] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
 
   const done = () => navigate(homeFor(useAuth.getState().user?.role ?? 'orgadmin'), { replace: true })
@@ -26,16 +29,19 @@ export default function Login() {
       [!phone, 'Enter your phone number'],
       [!isGhanaPhone(phone), 'Enter a 10-digit Ghana phone number starting with 0'],
       [!password, 'Enter your password'],
+      [Boolean(TURNSTILE_SITE_KEY) && !token, 'Please wait for the human check to finish'],
     ])
     if (problem) return toast.error(problem)
     setBusy(true)
     try {
-      const next = await login(phone, password)
+      const next = await login(phone, password, token || undefined)
       if (next) setChallenge(next)
       else done()
     } catch (err) {
       toast.fromError(err)
     } finally {
+      // The token has been used, whatever happened.
+      setAttempt((n) => n + 1)
       setBusy(false)
     }
   }
@@ -77,6 +83,7 @@ export default function Login() {
             </Link>
           </div>
         </div>
+        <Turnstile action="login" onToken={setToken} attempt={attempt} />
         <Button type="submit" disabled={busy} className="w-full">
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>

@@ -11,6 +11,7 @@ interface RegisterInput {
   email: string
   phone: string
   password: string
+  turnstileToken?: string
 }
 
 interface AuthState {
@@ -25,7 +26,7 @@ interface AuthState {
   // Re-reads the signed-in user (e.g. to see that the phone number has now been verified). Returns it, or null.
   refresh: () => Promise<User | null>
   // Returns the second step to complete, or null when this device is trusted and the person is now signed in.
-  login: (phone: string, password: string) => Promise<TwoFactorChallenge | null>
+  login: (phone: string, password: string, turnstileToken?: string) => Promise<TwoFactorChallenge | null>
   verifyLogin: (challenge: string, code: string, trustDevice: boolean) => Promise<void>
   register: (data: RegisterInput) => Promise<void>
   logout: () => Promise<void>
@@ -66,8 +67,8 @@ export const useAuth = create<AuthState>()((set) => ({
     }
   },
 
-  login: async (phone, password) => {
-    const { data } = await api.post<User | { twoFactor: TwoFactorChallenge }>('/auth/login', { phone, password })
+  login: async (phone, password, turnstileToken) => {
+    const { data } = await api.post<User | { twoFactor: TwoFactorChallenge }>('/auth/login', { phone, password, turnstileToken })
     if ('twoFactor' in data) return data.twoFactor
     markActivity()
     set({ user: data })
