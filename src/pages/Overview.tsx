@@ -144,7 +144,7 @@ function LiveSection({ data, shortcode }: { data: OverviewData; shortcode?: stri
           {live.revenue !== undefined && (
             <div>
               <dt className="text-xs text-[#a9bbb3]">Revenue</dt>
-              <dd className="mt-0.5 font-display text-2xl font-bold sm:text-3xl">GHS {live.revenue.toLocaleString()}</dd>
+              <dd className="mt-0.5 font-display text-2xl font-bold sm:text-3xl">{ghs(live.revenue)}</dd>
             </div>
           )}
           <div>

@@ -3,7 +3,7 @@ import QRCode from 'qrcode'
 import { Copy, UserPlus } from 'lucide-react'
 import { api, type ApplicationList, type Election } from '../lib/api'
 import { registrationLink } from '../lib/registration'
-import { formatDateTime, fromLocalInput } from '../lib/format'
+import { formatDateTime, fromLocalInput, ghs } from '../lib/format'
 import { todayISO } from '../lib/datetime'
 import { toast } from '../store/toast'
 import { useApplications } from '../store/applications'
@@ -138,7 +138,7 @@ export default function RegistrationCard({ election, hasCategories, onSaved }: P
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${reg.open ? 'bg-brand-tint text-[#0b5a43]' : 'bg-[#e6ede9] text-[#5b6b65]'}`}>{reg.open ? 'OPEN' : 'CLOSED'}</span>
                 </dd>
                 <dt className="text-muted">Application fee</dt>
-                <dd className="text-right font-semibold">{reg.feePerApplication > 0 ? `GHS ${reg.feePerApplication.toFixed(2)}` : 'Free'}</dd>
+                <dd className="text-right font-semibold">{reg.feePerApplication > 0 ? ghs(reg.feePerApplication) : 'Free'}</dd>
                 <dt className="text-muted">Closes</dt>
                 <dd className="text-right font-semibold">{formatDateTime(reg.closesAt && new Date(reg.closesAt) < new Date(election.startsAt) ? reg.closesAt : election.startsAt)}</dd>
               </dl>

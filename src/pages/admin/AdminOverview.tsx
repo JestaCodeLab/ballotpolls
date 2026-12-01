@@ -66,7 +66,7 @@ export default function AdminOverview() {
                   <s.icon size={20} strokeWidth={1.8} aria-hidden="true" />
                 </span>
               </div>
-              <div className="mt-1 font-display text-3xl font-bold tracking-tight">{s.value}</div>
+              <div className="mt-1 font-display text-2xl font-bold tracking-tight [overflow-wrap:anywhere] xl:text-3xl">{s.value}</div>
               {s.note && <div className="mt-1 text-sm text-muted">{s.note}</div>}
             </Card>
           ))}
