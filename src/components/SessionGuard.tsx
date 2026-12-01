@@ -46,7 +46,12 @@ export default function SessionGuard() {
 
   const left = expiresAt ? expiresAt - now : null
   const expired = left !== null && left <= 0
-  const warning = left !== null && left > 0 && left <= WARN_MS
+  const nearEnd = left !== null && left > 0 && left <= WARN_MS
+  // The end of session last checked with the server. The question is only shown for an end confirmed this way: what this
+  // tab knows can be behind (activity not yet reported, or another tab's), and showing first made the question flash up
+  // and vanish again.
+  const [confirmed, setConfirmed] = useState<number | null>(null)
+  const warning = nearEnd && confirmed === expiresAt
 
   // The session cannot be extended once its end is the longest it may last.
   const final = Boolean(maxIso && expiresAt && Date.parse(maxIso) <= expiresAt)
@@ -87,12 +92,12 @@ export default function SessionGuard() {
 
   // Before bothering the person, report anything they did since the last report, or learn of another tab's activity.
   useEffect(() => {
-    if (warning && checkedFor.current !== expiresAt) {
-      checkedFor.current = expiresAt
-      if (hasUnreportedActivity()) refreshSession().catch(() => {})
-      else refresh()
-    }
-  }, [warning, expiresAt, refresh])
+    if (!nearEnd || checkedFor.current === expiresAt) return
+    checkedFor.current = expiresAt
+    // Ask either way: if the server cannot be reached the question still has to appear.
+    const done = () => setConfirmed(expiresAt)
+    ;(hasUnreportedActivity() ? refreshSession() : refresh()).then(done, done)
+  }, [nearEnd, expiresAt, refresh])
 
   // Move focus into the dialog when it opens and give it back when it closes.
   useEffect(() => {
