@@ -42,7 +42,7 @@ export default function Login() {
 
   if (challenge)
     return (
-      <AuthShell mode="login">
+      <AuthShell>
         <LoginCode
           challenge={challenge}
           onDone={done}
@@ -55,7 +55,7 @@ export default function Login() {
     )
 
   return (
-    <AuthShell mode="login">
+    <AuthShell>
       <h1 className="font-display text-3xl font-bold tracking-tight">Welcome back</h1>
       <p className="mb-6 mt-1.5 text-[15px] text-muted">Sign in with your phone number and password.</p>
       <form noValidate onSubmit={submit} className="space-y-4">

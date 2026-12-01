@@ -52,7 +52,7 @@ export default function Register() {
   }
 
   return (
-    <AuthShell mode="register">
+    <AuthShell>
       <h1 className="font-display text-3xl font-bold tracking-tight">Create an account</h1>
       <p className="mb-6 mt-1.5 text-[15px] text-muted">Set up your organisation details. We will text a code to verify your phone number.</p>
       <form noValidate onSubmit={submit} className="space-y-4">

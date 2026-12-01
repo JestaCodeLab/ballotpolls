@@ -82,7 +82,7 @@ export default function LoginCode({ challenge, onDone, onBack }: Props) {
           <input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />
           <span>
             Don&apos;t ask for a code on this device for {challenge.trustDays} days
-            <span className="block text-muted">Only tick this on a device that is yours alone.</span>
+            {/* <span className="block text-muted">Only tick this on a device that is yours alone.</span> */}
           </span>
         </label>
         <Button type="submit" disabled={busy} className="w-full">
