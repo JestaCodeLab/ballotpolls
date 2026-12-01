@@ -66,8 +66,7 @@ const F = {
   link: {
     icon: Link2,
     title: "Contestant registration link",
-    body: "Share one link and contestants submit their own name, photo and category. You approve each entry before it goes live.",
-    soon: true,
+    body: "Share one link and contestants submit their own name, photo and category before voting opens. You approve each entry before it goes on the ballot.",
   },
   flyer: {
     icon: ImageIcon,
@@ -77,8 +76,7 @@ const F = {
   rules: {
     icon: ListChecks,
     title: "Voting rules you choose",
-    body: "Pick one vote per position, or allow multiple votes. Every vote is paid by mobile money.",
-    soon: true,
+    body: "Limit each phone number to one vote in each category, or let voters vote as often as they like. Every vote is paid by mobile money.",
   },
   certs: {
     icon: Award,
@@ -100,7 +98,7 @@ const F = {
   team: {
     icon: Users,
     title: "Team management",
-    body: "Invite administrators, an electoral commission and results checkers, each with permissions that fit their work.",
+    body: "Invite an electoral commission and results checkers, and choose which events each person can see.",
   },
   sms: {
     icon: MessageSquare,
@@ -167,7 +165,7 @@ export const SOLUTIONS: Solution[] = [
     ],
     featuresTitle: "Everything an awards night needs",
     featuresLead:
-      "From the first nomination to the winners’ certificates, in one dashboard.",
+      "From the first nomination to the final result, in one dashboard.",
     features: [F.link, F.flyer, F.rules, F.certs, F.tickets, F.results],
     stepsTitle: "From idea to winners in three steps",
     stepsLead: "Voters need no app and no internet.",
@@ -182,7 +180,7 @@ export const SOLUTIONS: Solution[] = [
       ],
       [
         "Announce and celebrate",
-        "Close voting, read the results and download certificates for the winners.",
+        "Close voting, read the final results and announce your winners.",
       ],
     ],
     closing: "Ready to crown your winners?",
@@ -236,13 +234,13 @@ export const SOLUTIONS: Solution[] = [
       {
         ...F.team,
         title: "Electoral commission access",
-        body: "Invite commission members as administrators. They manage elections, candidates and categories without seeing your revenue.",
+        body: "Invite commission members to manage elections, candidates and categories. Your revenue stays hidden unless you allow it.",
       },
       F.shield,
       {
         ...F.link,
         title: "Candidate registration link",
-        body: "Aspirants submit their own details through one link. The commission approves each one.",
+        body: "Aspirants submit their own details through one link before voting opens. The commission approves each one.",
       },
       {
         ...F.flyer,
@@ -304,7 +302,7 @@ export const SOLUTIONS: Solution[] = [
       ],
       [
         "Anniversary and harvest events",
-        "Sell tickets to the programme and keep the vote and the event in one place.",
+        "Add a vote to the programme, so members can take part before the day.",
       ],
     ],
     featuresTitle: "Made for committees and congregations",
@@ -313,8 +311,8 @@ export const SOLUTIONS: Solution[] = [
     features: [
       {
         ...F.team,
-        title: "Multiple administrators",
-        body: "Invite the pastor’s office, the secretary and the finance team, each with a role that fits their work.",
+        title: "A team for your committee",
+        body: "Invite committee members as electoral commission or results checkers, and choose who can see the revenue.",
       },
       {
         ...F.sms,
@@ -346,11 +344,11 @@ export const SOLUTIONS: Solution[] = [
       ],
       [
         "Announce it to the church",
-        "Send flyers and an SMS. Members dial the code and vote by mobile money.",
+        "Share the flyers. Members dial the code and vote by mobile money.",
       ],
       [
         "Celebrate the winners",
-        "Share the results at service and hand out certificates.",
+        "Share the results at service and celebrate the winners.",
       ],
     ],
     closing: "Ready to start your church vote?",
@@ -393,7 +391,7 @@ export const SOLUTIONS: Solution[] = [
       ],
       [
         "Customer and partner awards",
-        "Open the vote to the public for a brand-wide award with a ticketed ceremony.",
+        "Open the vote to the public for a brand-wide award.",
       ],
     ],
     featuresTitle: "Control for the people who run it",
@@ -404,7 +402,7 @@ export const SOLUTIONS: Solution[] = [
       {
         ...F.link,
         title: "Nomination link",
-        body: "Let staff put themselves or colleagues forward through one link, then approve the entries.",
+        body: "Let staff put themselves forward through one link before voting opens, then approve the entries.",
       },
       {
         ...F.certs,
@@ -434,7 +432,7 @@ export const SOLUTIONS: Solution[] = [
       ],
       [
         "Announce and recognise",
-        "Close the vote, share results and issue certificates to winners.",
+        "Close the vote, share the results and recognise your winners.",
       ],
     ],
     closing: "Ready to recognise your people?",
