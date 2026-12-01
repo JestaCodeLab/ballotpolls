@@ -21,6 +21,7 @@ const columns: Column<AdminUser>[] = [
     cell: (u) => <span className={u.phoneVerified ? 'text-[#0b5a43]' : 'text-[#6b4300]'}>{u.phoneVerified ? 'Yes' : 'Not yet'}</span>,
   },
   { key: 'status', header: 'Access', cell: (u) => (u.organisation ? <OrgChip status={u.organisation.status} /> : '—') },
+  { key: 'lastLogin', header: 'Last signed in', sortValue: (u) => u.lastLoginAt ?? '', className: 'whitespace-nowrap', cell: (u) => (u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'), },
   { key: 'joined', header: 'Joined', sortValue: (u) => u.createdAt ?? '', className: 'whitespace-nowrap', cell: (u) => (u.createdAt ? formatDateTime(u.createdAt) : '—') },
 ]
 

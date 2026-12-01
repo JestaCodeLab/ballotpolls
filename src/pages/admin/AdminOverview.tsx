@@ -7,6 +7,7 @@ import { Loading, Skeleton, StatCardsSkeleton } from '../../components/Loading'
 import { PaymentChip } from '../../components/admin/parts'
 import { formatDateTime, ghs } from '../../lib/format'
 import { toast } from '../../store/toast'
+import ChartTooltip, { alignFor } from '../../components/ChartTooltip'
 
 // 2026-10-28 -> 28 Oct
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -65,7 +66,7 @@ export default function AdminOverview() {
                   <s.icon size={20} strokeWidth={1.8} aria-hidden="true" />
                 </span>
               </div>
-              <div className="mt-1 font-display text-3xl font-bold tracking-tight">{s.value}</div>
+              <div className="mt-1 font-display text-2xl font-bold tracking-tight [overflow-wrap:anywhere] xl:text-3xl">{s.value}</div>
               {s.note && <div className="mt-1 text-sm text-muted">{s.note}</div>}
             </Card>
           ))}
@@ -79,12 +80,12 @@ export default function AdminOverview() {
           <Skeleton className="h-56 w-full" />
         ) : (
           <div
-            role="img"
-            aria-label={`Votes per day for the last 14 days: ${stats.series.map((d) => `${d.date} ${d.votes}`).join(', ')}`}
+            role="group"
+            aria-label="Votes per day for the last 14 days"
             className="flex gap-3"
           >
             {/* Y axis: the vote counts the gridlines stand for. */}
-            <div className="flex w-10 shrink-0 flex-col justify-between pb-7 text-right text-xs tabular-nums text-muted" aria-hidden="true">
+            <div className="flex min-w-10 shrink-0 flex-col justify-between pb-7 text-right text-xs tabular-nums text-muted" aria-hidden="true">
               {ticks.map((t) => (
                 <span key={t} className="-my-2 leading-4">
                   {t.toLocaleString()}
@@ -97,11 +98,24 @@ export default function AdminOverview() {
                   <div key={t} className="absolute inset-x-0 border-t border-line" style={{ top: `${(i / (ticks.length - 1)) * 100}%` }} aria-hidden="true" />
                 ))}
                 <div className="relative flex h-full items-end gap-1 sm:gap-2">
-                  {stats.series.map((d) => (
-                    <div key={d.date} className="flex h-full flex-1 items-end" title={`${dayLabel(d.date)}: ${d.votes.toLocaleString()} votes · ${ghs(d.revenue)}`}>
-                      <div className="w-full rounded-t-md bg-brand" style={{ height: `${Math.max(d.votes ? 2 : 0.5, (d.votes / top) * 100)}%`, opacity: d.votes ? 1 : 0.25 }} />
-                    </div>
-                  ))}
+                  {stats.series.map((d, i) => {
+                    const height = Math.max(d.votes ? 2 : 0.5, (d.votes / top) * 100)
+                    return (
+                      <button
+                        key={d.date}
+                        type="button"
+                        aria-label={`${dayLabel(d.date)}: ${d.votes.toLocaleString()} votes, ${ghs(d.revenue)}`}
+                        className="group relative flex h-full min-w-0 flex-1 items-end rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      >
+                        <span className="w-full rounded-t-md bg-brand group-hover:bg-brand-dark" style={{ height: `${height}%`, opacity: d.votes ? 1 : 0.25 }} />
+                        <ChartTooltip align={alignFor(i, stats.series.length, 4)} bottom={`calc(${height}% + 8px)`}>
+                          <strong className="block whitespace-nowrap text-sm">{d.votes.toLocaleString()} vote{d.votes === 1 ? '' : 's'}</strong>
+                          <span className="whitespace-nowrap">{ghs(d.revenue)}</span>
+                          <span className="block whitespace-nowrap text-[#b7c7bf]">{dayLabel(d.date)}</span>
+                        </ChartTooltip>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
               {/* X axis: one date under every bar on wide screens, every other one on phones. */}

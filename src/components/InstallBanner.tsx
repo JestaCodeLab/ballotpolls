@@ -4,7 +4,7 @@ import { canPromptInstall, dismissInstall, installDismissed, isInstalled, isIos,
 import { Button } from './ui'
 
 // Offered once someone is in the dashboard: install BallotPolls on their phone or computer. It only shows where
-// installing is possible, never when the app is already installed, and "Not now" hides it for two weeks.
+// installing is possible, never when the app is already installed, and the close button hides it for two weeks.
 export default function InstallBanner() {
   const promptable = useSyncExternalStore(subscribeInstall, canPromptInstall, () => false)
   const [hidden, setHidden] = useState(() => isInstalled() || installDismissed())
@@ -49,9 +49,6 @@ export default function InstallBanner() {
             Install
           </Button>
         )}
-        <Button variant="secondary" onClick={close} className="min-h-10 px-4 text-sm">
-          Not now
-        </Button>
         <button type="button" onClick={close} aria-label="Dismiss" className="flex h-10 w-10 items-center justify-center rounded-[10px] text-muted hover:bg-ground">
           <X size={18} strokeWidth={1.8} aria-hidden="true" />
         </button>

@@ -5,7 +5,7 @@ import { useAuth } from '../store/auth'
 import { toast } from '../store/toast'
 import { formatDateTime, ghs } from '../lib/format'
 import { formatPhone, toLocalPhone } from '../lib/phone'
-import { Button, Card, EmptyState, Input, PageHeader, StatIcon } from '../components/ui'
+import { Button, Card, EmptyState, Input, PageHeader, StatIcon, PasswordInput } from '../components/ui'
 import Pagination from '../components/Pagination'
 import { usePaged } from '../lib/usePaged'
 import { firstProblem } from '../lib/validate'
@@ -22,7 +22,7 @@ const STATUS: Record<WithdrawalStatus, { label: string; cls: string }> = {
 }
 
 const STEPS = [
-  ['Request and confirm', 'Enter an amount. We text a code like WTD-0000 to your registered number. Enter it to submit.'],
+  ['Request and confirm', 'Enter an amount and your password. We text a code like WTD-0000 to your registered number. Enter it to submit.'],
   ['Admin approval', 'Your request is stored and reviewed. Its status shows below.'],
   ['Funds released', 'Once approved, the money reaches your mobile money wallet within 1 hour.'],
 ]
@@ -41,6 +41,7 @@ export default function Withdrawals() {
   const [items, setItems] = useState<Withdrawal[]>([])
   const list = usePaged(items)
   const [amount, setAmount] = useState('')
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   // The request whose SMS code is being entered.
@@ -74,11 +75,13 @@ export default function Withdrawals() {
       [!Number.isFinite(value) || value <= 0, 'Enter an amount greater than zero'],
       [!/^\d+(\.\d{1,2})?$/.test(amount.replace(/,/g, '')), 'Use at most 2 decimal places'],
       [balance !== null && value > balance.available, `You can withdraw up to ${ghs(balance?.available ?? 0)}`],
+      [!password, 'Enter your password to confirm it is you'],
     ])
     if (problem) return toast.error(problem)
     setBusy(true)
     try {
-      const { data } = await api.post<Withdrawal>('/withdrawals', { amount: value })
+      const { data } = await api.post<Withdrawal>('/withdrawals', { amount: value, password })
+      setPassword('')
       toast.success('Code sent', `We texted a confirmation code to ${phone}.`)
       setConfirming(data)
       load()
@@ -161,6 +164,10 @@ export default function Withdrawals() {
             <div>
               <Input label="Pay out to" value={phone} disabled readOnly />
               <p className="mt-1.5 text-[13px] text-muted">Your registered number. Money goes to the mobile money wallet on it.</p>
+            </div>
+            <div>
+              <PasswordInput label="Your password" value={password} disabled={noFunds} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" aria-required="true" />
+              <p className="mt-1.5 text-[13px] text-muted">Asked again so nobody else can withdraw from a signed-in screen.</p>
             </div>
             <div className="rounded-[10px] bg-ground px-3.5 py-3 text-sm leading-relaxed text-muted">
               We will text a confirmation code (WTD-0000) to {phone.slice(0, 3)} *** {phone.slice(-4)} before the request is submitted.

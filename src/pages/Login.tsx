@@ -2,6 +2,9 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell'
 import { useAuth } from '../store/auth'
+import LoginCode from '../components/LoginCode'
+import Turnstile, { TURNSTILE_SITE_KEY } from '../components/Turnstile'
+import type { TwoFactorChallenge } from '../lib/api'
 import { Button, Input, PasswordInput } from '../components/ui'
 import { toast } from '../store/toast'
 import { firstProblem } from '../lib/validate'
@@ -14,6 +17,11 @@ export default function Login() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [token, setToken] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
+
+  const done = () => navigate(homeFor(useAuth.getState().user?.role ?? 'orgadmin'), { replace: true })
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -21,21 +29,39 @@ export default function Login() {
       [!phone, 'Enter your phone number'],
       [!isGhanaPhone(phone), 'Enter a 10-digit Ghana phone number starting with 0'],
       [!password, 'Enter your password'],
+      [Boolean(TURNSTILE_SITE_KEY) && !token, 'Please wait for the human check to finish'],
     ])
     if (problem) return toast.error(problem)
     setBusy(true)
     try {
-      await login(phone, password)
-      navigate(homeFor(useAuth.getState().user?.role ?? 'orgadmin'), { replace: true })
+      const next = await login(phone, password, token || undefined)
+      if (next) setChallenge(next)
+      else done()
     } catch (err) {
       toast.fromError(err)
     } finally {
+      // The token has been used, whatever happened.
+      setAttempt((n) => n + 1)
       setBusy(false)
     }
   }
 
+  if (challenge)
+    return (
+      <AuthShell>
+        <LoginCode
+          challenge={challenge}
+          onDone={done}
+          onBack={() => {
+            setChallenge(null)
+            setPassword('')
+          }}
+        />
+      </AuthShell>
+    )
+
   return (
-    <AuthShell mode="login">
+    <AuthShell>
       <h1 className="font-display text-3xl font-bold tracking-tight">Welcome back</h1>
       <p className="mb-6 mt-1.5 text-[15px] text-muted">Sign in with your phone number and password.</p>
       <form noValidate onSubmit={submit} className="space-y-4">
@@ -57,6 +83,7 @@ export default function Login() {
             </Link>
           </div>
         </div>
+        <Turnstile action="login" onToken={setToken} attempt={attempt} />
         <Button type="submit" disabled={busy} className="w-full">
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>

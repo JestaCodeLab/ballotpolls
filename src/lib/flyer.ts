@@ -1,4 +1,4 @@
-import { initials } from './format'
+import { initials, ghs } from './format'
 import QRCode from 'qrcode'
 import { DEFAULT_BRAND, mix, onColor, rgb } from './color'
 
@@ -300,7 +300,7 @@ export async function renderFlyer(d: FlyerData, scale = 2): Promise<Blob> {
   ctx.lineTo(420, 525)
   ctx.stroke()
 
-  const price = `GHS ${d.price.toFixed(2)}`
+  const price = ghs(d.price)
   ctx.fillStyle = DARK
   ctx.font = `700 20px ${DISPLAY}`
   ctx.fillText(price, 54, 551)

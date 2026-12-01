@@ -9,6 +9,8 @@ import { useAuth } from '../store/auth'
 import CandidateModal from '../components/CandidateModal'
 import AddCandidatesModal from '../components/AddCandidatesModal'
 import ElectionSetupModal from '../components/ElectionSetupModal'
+import TypeChip from '../components/TypeChip'
+import { eventType } from '../lib/eventType'
 import ImportCandidates, { type ImportResult } from '../components/ImportCandidates'
 import { codeLabel, formatRange, ghs } from '../lib/format'
 import { toast } from '../store/toast'
@@ -17,6 +19,9 @@ import { confirmDelete } from '../store/confirm'
 import { deleteElectionMessage } from '../lib/electionDelete'
 import ElectionCategories from '../components/ElectionCategories'
 import ElectionCover from '../components/ElectionCover'
+import EventStages from '../components/EventStages'
+import VotingRules from '../components/VotingRules'
+import RegistrationCard from '../components/RegistrationCard'
 
 export default function ElectionDetail() {
   const { id } = useParams()
@@ -162,12 +167,12 @@ export default function ElectionDetail() {
     const ok = await confirmDelete({
       title: `Delete ${election.name}?`,
       message: deleteElectionMessage(election, noms.reduce((n, x) => n + x.voteCount, 0)),
-      confirmLabel: 'Delete election',
+      confirmLabel: `Delete ${eventType(election.type).label.toLowerCase()}`,
     })
     if (!ok) return
     try {
       await api.delete(`/elections/${id}`)
-      toast.success('Election deleted')
+      toast.success('Event deleted')
       navigate('/elections')
     } catch (err) {
       toast.fromError(err)
@@ -176,16 +181,17 @@ export default function ElectionDetail() {
 
   if (!election) return error ? <p className="text-muted">{error}</p> : <DetailPageSkeleton />
 
+  const t = eventType(election.type)
   const closed = election.status === 'closed'
   const upcoming = election.status === 'upcoming'
 
   return (
     <>
       <PageHeader
-        back={{ to: '/elections', label: 'Back to elections' }}
+        back={{ to: '/elections', label: 'Back to events' }}
         title={
           <span className="flex flex-wrap items-center gap-3">
-            {election.name} <StatusChip status={election.status} />
+            {election.name} <StatusChip status={election.status} /> <TypeChip type={election.type} />
           </span>
         }
         subtitle={formatRange(election.startsAt, election.endsAt)}
@@ -206,12 +212,20 @@ export default function ElectionDetail() {
         }
       />
 
+      {/* Until the event opens, show where setup stands: created, candidates added, rules chosen. */}
+      {upcoming && (
+        <div className="mb-6">
+          <EventStages current={noms.length === 0 ? 2 : 3} done={[1, ...(noms.length > 0 ? [2] : []), ...(election.rulesSet ? [3] : [])]} />
+        </div>
+      )}
+
       <div className="flex flex-wrap items-start gap-6">
-        <Card className="min-w-[320px] flex-[2] space-y-5">
+        <div className="flex min-w-[320px] flex-[2] flex-col gap-6">
+        <Card className="space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-xl font-bold">Nominations</h2>
-              <p className="mt-1 text-sm text-muted">Pick a category and choose who stands in it. A candidate can stand in more than one.</p>
+              <p className="mt-1 text-sm text-muted">Pick a category and choose who stands in it. A {t.person} can be in more than one.</p>
             </div>
             {!closed && (
               <div className="flex flex-wrap gap-2">
@@ -231,12 +245,12 @@ export default function ElectionDetail() {
 
           {chosen.length === 0 ? (
             closed ? (
-              <p className="rounded-[10px] bg-ground px-4 py-3.5 text-sm text-muted">No categories were chosen for this election.</p>
+              <p className="rounded-[10px] bg-ground px-4 py-3.5 text-sm text-muted">No categories were chosen for this {t.label.toLowerCase()}.</p>
             ) : (
               <EmptyState
                 size="sm"
                 icon={Tags}
-                title="Choose the categories for this election"
+                title={`Choose the categories for this ${t.label.toLowerCase()}`}
                 action={
                   <div className="flex flex-wrap justify-center gap-3">
                     {leaves.length > 0 && <Button onClick={() => setChooser('pick')}>Use existing categories</Button>}
@@ -265,7 +279,7 @@ export default function ElectionDetail() {
                         {cat.parentName && <div className="text-[13px] text-muted">{cat.parentName}</div>}
                       </div>
                       <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#0b5a43]">
-                        {mine.length === 0 ? 'No candidates yet' : `${mine.length} candidate${mine.length === 1 ? '' : 's'}`}
+                        {mine.length === 0 ? `No ${t.people} yet` : `${mine.length} ${mine.length === 1 ? t.person : t.people}`}
                       </span>
                       {!closed && (
                         <Button variant="secondary" onClick={() => setAdding(cat._id)} className="min-h-11">
@@ -308,10 +322,13 @@ export default function ElectionDetail() {
             </ul>
           )}
           <p className="rounded-[10px] bg-ground px-4 py-3.5 text-sm leading-relaxed text-muted">
-            Each candidate has their own code for voting, shown as Code beside their name. A candidate who stands in two categories has a different code in each. To rename or delete categories, go to{' '}
+            Each {t.person} has their own code for voting, shown as Code beside their name. A {t.person} in two categories has a different code in each. To rename or delete categories, go to{' '}
             <Link to="/categories" className="font-semibold text-brand hover:underline">Categories</Link>.
           </p>
         </Card>
+        <VotingRules key={`${election.voterLimit}-${election.votesPerPayment}-${election.status}`} election={election} onSaved={setElection} />
+        {user?.role !== 'results_checker' && <RegistrationCard election={election} hasCategories={chosen.length > 0} onSaved={setElection} />}
+        </div>
 
         <aside className="flex min-w-[280px] flex-1 flex-col gap-4">
           <ElectionCover src={election.coverImageUrl} name={election.name} className="aspect-video w-full rounded-[14px]" />
@@ -352,7 +369,7 @@ export default function ElectionDetail() {
             </Button>
           )}
           <Button variant="danger" onClick={removeElection}>
-            Delete election
+            Delete {t.label.toLowerCase()}
           </Button>
         </aside>
       </div>

@@ -2,6 +2,21 @@ import axios from 'axios'
 
 export const api = axios.create({ baseURL: '/api', withCredentials: true })
 
+export interface SessionTimes {
+  sessionExpiresAt: string
+  sessionMaxExpiresAt: string
+}
+
+// Sign-in is waiting for the code sent by SMS and email.
+export interface TwoFactorChallenge {
+  challenge: string
+  phone: string
+  email: string
+  codeBy: { sms: boolean; email: boolean }
+  expiresInMinutes: number
+  trustDays: number
+}
+
 export const errorMessage = (e: unknown): string => {
   if (axios.isAxiosError(e)) {
     // Validation errors carry per-field messages: show the first one instead of "Validation failed".
@@ -70,7 +85,9 @@ export interface User {
   // Only in the answer to registering: which of the two ways the code went out (SMS, email) were accepted.
   codeBy?: { sms: boolean; email: boolean }
   // When the current session ends (ISO). The app warns shortly before.
+  // When the session ends if nothing more happens, and the latest it can run to however active the person is.
   sessionExpiresAt?: string
+  sessionMaxExpiresAt?: string
   notificationPrefs: NotificationPrefs
   organisation?: { id: string; name: string; logoUrl?: string; brand?: { primary: string | null; accent: string | null } | null } | null
 }
@@ -106,10 +123,13 @@ export interface Category {
 }
 
 export type ElectionStatus = 'upcoming' | 'live' | 'closed'
+// An award (nominees, winners) or an election (candidates, positions). Older records have no type and count as elections.
+export type EventType = 'award' | 'election'
 
 export interface Election {
   id: string
   name: string
+  type: EventType
   description?: string
   startsAt: string
   endsAt: string
@@ -119,6 +139,12 @@ export interface Election {
   coverImagePublicId?: string
   // The categories this election uses. null means an older election that uses every category.
   categoryIds: string[] | null
+  // How people may vote. rulesSet is false until the organiser has chosen; the defaults are the old behaviour.
+  voterLimit?: 'once' | 'multiple'
+  votesPerPayment?: 'one' | 'many'
+  rulesSet?: boolean
+  // Candidate registration: enabled once the organiser has generated the link. The link is /apply/<eventCode>.
+  registration?: RegistrationInfo
   eventCode: string
   status: ElectionStatus
   categoryCount?: number
@@ -158,6 +184,7 @@ export interface BulkDeleteResult {
 export interface PublicElection {
   slug: string
   name: string
+  type: EventType
   description?: string
   startsAt: string
   endsAt: string
@@ -250,12 +277,14 @@ export interface AdminUser {
   phone: string
   phoneVerified: boolean
   createdAt?: string
+  lastLoginAt?: string
   organisation?: { id: string; name: string; status: 'active' | 'suspended' }
 }
 
 export interface AdminElection {
   id: string
   name: string
+  type: EventType
   eventCode: string
   status: ElectionStatus
   startsAt: string
@@ -295,6 +324,7 @@ export interface AdminWithdrawal extends Withdrawal {
 export interface AdminElectionRow {
   id: string
   name: string
+  type: EventType
   eventCode: string
   status: ElectionStatus
   startsAt: string
@@ -318,7 +348,7 @@ export interface AdminOrganisationDetail {
   createdAt: string
   revenue: number
   paidOut: number
-  organisers: { id: string; name: string; email: string; phone: string; phoneVerified: boolean }[]
+  organisers: { id: string; name: string; email: string; phone: string; phoneVerified: boolean; lastLoginAt?: string }[]
   elections: AdminOrganisationElectionRow[]
   // Everything deleting the organisation would remove.
   counts: { organisers: number; elections: number; candidates: number; categories: number; payments: number; withdrawals: number }
@@ -335,6 +365,7 @@ export interface AdminOrganiserDetail {
   phoneVerifiedAt?: string
   passwordChangedAt?: string
   createdAt?: string
+  lastLoginAt?: string
   organisation?: { id: string; name: string; status: 'active' | 'suspended' }
   onlyOrganiser: boolean
 }
@@ -439,4 +470,84 @@ export interface CreatedOrganisation {
   organiserId: string
   // The organiser's first password, shown once.
   password: string
+}
+
+// What the dashboard's overview shows, from GET /overview, which only the organiser may call.
+export interface OverviewEvent {
+  id: string
+  name: string
+  type: EventType
+  status: ElectionStatus
+  startsAt: string
+  endsAt: string
+  eventCode: string
+  coverImageUrl?: string
+  votes: number
+  categoryCount: number
+  rulesSet: boolean
+  pricePerVote?: number
+  revenue?: number
+}
+
+export interface Overview {
+  totals: { votes: number; events: number; live: number; upcoming: number; candidates: number; categories: number; revenue?: number }
+  balance: { total: number; pending: number; released: number; available: number } | null
+  live: (OverviewEvent & { today: number; series: { date: string; votes: number }[]; voterLimit: 'once' | 'multiple'; votesPerPayment: 'one' | 'many' }) | null
+  leaders: { category: string; parent?: string; name: string; imageUrl?: string | null; votes: number }[]
+  daily: { date: string; votes: number }[]
+  events: OverviewEvent[]
+}
+
+export type RegistrationInfo =
+  | { enabled: false }
+  | { enabled: true; open: boolean; reason: 'not_started' | 'voting_started' | 'closed' | null; feePerApplication: number; closesAt: string | null; generatedAt: string }
+
+export type ApplicationStatus = 'pending' | 'approved' | 'rejected'
+
+export interface ApplicationRow {
+  id: string
+  name: string
+  phone: string
+  email: string
+  bio: string
+  imageUrl: string | null
+  status: ApplicationStatus
+  reference?: string
+  appliedAt: string
+  fee: number
+  category: string
+  election: { id: string; name: string }
+  decidedAt?: string
+  rejectReason?: string
+  votingCode?: number
+}
+
+// A candidate who already has an applicant's name, sent back when an approval needs the reviewer to say which it is.
+export interface NameMatch {
+  id: string
+  name: string
+  bio: string
+  imageUrl: string | null
+}
+
+export interface ApplicationList {
+  items: ApplicationRow[]
+  total: number
+  page: number
+  pageSize: number
+  counts: Record<ApplicationStatus, number>
+  elections: { id: string; name: string }[]
+}
+
+// What the public registration page needs: the event, whether it is taking applications, and the categories to choose from.
+export interface ApplyInfo {
+  name: string
+  organisation: string
+  coverImageUrl: string | null
+  open: boolean
+  reason: 'not_started' | 'voting_started' | 'closed' | null
+  closesAt: string
+  fee: number
+  categories: { id: string; name: string; parent?: string }[]
+  photoUploads: boolean
 }

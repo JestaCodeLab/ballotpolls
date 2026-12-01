@@ -64,6 +64,26 @@ body {
   }
 }
 
+/* The line of text that changes as an event is being set up. */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.step-in {
+  animation: step-in 400ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-in {
+    animation: none;
+  }
+}
+
 /* Loading skeletons: a soft light sweep over a pale block. */
 @keyframes skeleton-sweep {
   from {

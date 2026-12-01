@@ -5,7 +5,7 @@ export const ROLE_INFO: Record<Role, { label: string; description: string }> = {
   superadmin: { label: 'BallotPolls admin', description: 'Runs the platform.' },
   orgadmin: { label: 'Organisation admin', description: 'Full access, including team and withdrawals.' },
   results_checker: { label: 'Results Checker', description: 'Can only view live results.' },
-  electoral_commission: { label: 'Electoral Commission', description: 'Can create and manage elections, candidates and categories.' },
+  electoral_commission: { label: 'Electoral Commission', description: 'Can create and manage events, candidates and categories.' },
 }
 
 export const TEAM_ROLE_OPTIONS: { value: TeamRole; label: string }[] = [
@@ -15,8 +15,8 @@ export const TEAM_ROLE_OPTIONS: { value: TeamRole; label: string }[] = [
 
 // The pages of the organiser dashboard each role may open. A page is allowed when its path is, or starts with, one of these.
 const PAGES: Record<string, string[]> = {
-  orgadmin: ['/dashboard', '/elections', '/candidates', '/categories', '/results', '/withdrawals', '/settings'],
-  electoral_commission: ['/elections', '/candidates', '/categories', '/settings'],
+  orgadmin: ['/dashboard', '/elections', '/applications', '/candidates', '/categories', '/results', '/withdrawals', '/settings'],
+  electoral_commission: ['/elections', '/applications', '/candidates', '/categories', '/settings'],
   results_checker: ['/results', '/settings'],
 }
 

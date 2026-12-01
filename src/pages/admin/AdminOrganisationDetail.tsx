@@ -139,7 +139,7 @@ export default function AdminOrganisationDetailPage() {
   const stats = [
     { label: 'Revenue', value: ghs(org.revenue) },
     { label: 'Paid out', value: ghs(org.paidOut) },
-    { label: 'Elections', value: String(org.elections.length) },
+    { label: 'Events', value: String(org.elections.length) },
     { label: 'Organisers', value: String(org.organisers.length) },
   ]
 
@@ -226,6 +226,7 @@ export default function AdminOrganisationDetailPage() {
                   <div className="text-muted">
                     {formatPhone(toLocalPhone(o.phone))} · {o.phoneVerified ? 'verified' : 'not verified'}
                   </div>
+                  <div className="text-muted">Last signed in: {o.lastLoginAt ? formatDateTime(o.lastLoginAt) : 'not recorded yet'}</div>
                   {!o.phoneVerified && (
                     <Button variant="secondary" disabled={verifying === o.id} onClick={() => verifyPhone(o)} className="mt-2 min-h-9 px-4 text-sm">
                       {verifying === o.id ? 'Verifying…' : 'Verify phone number'}
@@ -275,14 +276,14 @@ export default function AdminOrganisationDetailPage() {
         <section role="tabpanel" id="panel-elections" aria-labelledby="tab-elections" className="flex flex-col gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">An election with payments is hidden, not erased, and can be restored from the Elections page.</p>
-            <LinkButton to={`/admin/elections/new?org=${org.id}`}>New election</LinkButton>
+            <LinkButton to={`/admin/elections/new?org=${org.id}`}>New event</LinkButton>
           </div>
           {org.elections.length === 0 ? (
             <EmptyState icon={CalendarDays} title="No elections yet">
               This organisation has not created an election.
             </EmptyState>
           ) : (
-            <DataTable columns={columns} rows={org.elections} rowKey={(e) => e.id} caption="Elections" onRowClick={(e) => navigate(`/admin/elections/${e.id}`)} initialSort={{ key: 'closes', dir: 'desc' }} minWidth={1100} />
+            <DataTable columns={columns} rows={org.elections} rowKey={(e) => e.id} caption="Events" onRowClick={(e) => navigate(`/admin/elections/${e.id}`)} initialSort={{ key: 'closes', dir: 'desc' }} minWidth={1100} />
           )}
         </section>
       )}

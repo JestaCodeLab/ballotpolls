@@ -8,6 +8,7 @@ import { SITE_NAME, absoluteUrl } from '../../lib/site'
 import { useNow } from '../../lib/useNow'
 import { formatCountdown, ghs } from '../../lib/format'
 import { CandidatePhoto, Crumbs, Section } from '../../components/site/parts'
+import { eventType } from '../../lib/eventType'
 import SiteNotFound from './SiteNotFound'
 
 // A candidate's number as voters see it: "2", not "02".
@@ -35,8 +36,8 @@ export default function CandidatePublic() {
   useSeo(
     d
       ? {
-          title: `${d.candidate.name} | ${d.election.name} candidate | ${SITE_NAME}`,
-          description: (d.candidate.bio?.trim() || `${d.candidate.name} is a candidate in ${d.election.name}. Vote with code ${pad(d.standingIn[0].code)} in ${d.standingIn[0].name}.`).slice(0, 300),
+          title: `${d.candidate.name} | ${d.election.name} ${eventType(d.election.type).person} | ${SITE_NAME}`,
+          description: (d.candidate.bio?.trim() || `${d.candidate.name} is a ${eventType(d.election.type).person} in ${d.election.name}. Vote with code ${pad(d.standingIn[0].code)} in ${d.standingIn[0].name}.`).slice(0, 300),
           path,
           // Candidate pages share their election's cover, so every link to the election looks the same.
           image: d.election.coverImageUrl,
@@ -46,14 +47,14 @@ export default function CandidatePublic() {
               '@context': 'https://schema.org',
               '@type': 'BreadcrumbList',
               itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Elections', item: absoluteUrl('/events') },
+                { '@type': 'ListItem', position: 1, name: 'Events', item: absoluteUrl('/events') },
                 { '@type': 'ListItem', position: 2, name: d.election.name, item: absoluteUrl(`/events/${slug}`) },
                 { '@type': 'ListItem', position: 3, name: d.candidate.name, item: absoluteUrl(path) },
               ],
             },
           ],
         }
-      : { title: missing ? `Candidate not found | ${SITE_NAME}` : `Loading candidate | ${SITE_NAME}`, description: 'Elections you can vote in by phone.', noindex: true },
+      : { title: missing ? `Page not found | ${SITE_NAME}` : `Loading | ${SITE_NAME}`, description: 'Awards and elections you can vote in by phone.', noindex: true },
   )
 
   if (missing) return <SiteNotFound what="candidate" />
@@ -85,7 +86,7 @@ export default function CandidatePublic() {
           <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
           Go Back
         </Link>
-        <Crumbs items={[{ label: 'Elections', to: '/events' }, { label: election.name, to: `/events/${slug}` }, { label: candidate.name }]} />
+        <Crumbs items={[{ label: 'Events', to: '/events' }, { label: election.name, to: `/events/${slug}` }, { label: candidate.name }]} />
       </div>
 
       <div className="mt-6 flex flex-wrap items-start gap-10">
@@ -94,7 +95,7 @@ export default function CandidatePublic() {
           <div className="flex flex-wrap items-center gap-7">
             <CandidatePhoto name={candidate.name} src={candidate.imageUrl} className="aspect-square w-[200px] max-w-full rounded-[28px] text-[72px]" />
             <div className="min-w-0 flex-[1_1_260px]">
-              <div className="text-sm font-semibold tracking-wide text-[#0b5a43]">CANDIDATE</div>
+              <div className="text-sm font-semibold tracking-wide text-[#0b5a43]">{eventType(election.type).person.toUpperCase()}</div>
               <h1 className="mt-1.5 font-display text-4xl font-bold leading-[1.04] tracking-tight md:text-[52px]">{candidate.name}</h1>
               <p className="mt-2.5 text-[17px] text-muted">
                 in <Link to={`/events/${slug}`} className="font-semibold text-brand hover:underline">{election.name}</Link>
@@ -123,7 +124,7 @@ export default function CandidatePublic() {
             // Hidden on a phone, so the vote card is what comes next.
             <div className="hidden md:block">
               <h2 className="mb-1.5 mt-12 font-display text-[26px] font-bold tracking-tight">Also in {categoryName(current)}</h2>
-              <p className="mb-4 text-base text-muted">The other candidates in this category, each with their own code.</p>
+              <p className="mb-4 text-base text-muted">The other {eventType(election.type).people} in this category, each with their own code.</p>
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {others.map((o) => (
                   <Link key={o.slug} to={`/events/${slug}/candidates/${o.slug}`} className="flex items-center gap-3 rounded-[14px] border border-line bg-white p-3 text-ink hover:shadow-md">
@@ -148,7 +149,7 @@ export default function CandidatePublic() {
             <div className="text-[13px] font-bold uppercase tracking-[0.16em] text-accent">Vote for {candidate.name}</div>
 
             {closed ? (
-              <p className="mt-4 text-base leading-relaxed">Voting in this election has closed. Thank you to everyone who took part.</p>
+              <p className="mt-4 text-base leading-relaxed">Voting in this {eventType(election.type).label.toLowerCase()} has closed. Thank you to everyone who took part.</p>
             ) : (
               <>
                 {standingIn.length > 1 ? (

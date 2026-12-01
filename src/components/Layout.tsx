@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { AlignLeft, BarChart3, LayoutGrid, Settings, User, Vote, Wallet, X } from 'lucide-react'
+import { AlignLeft, BarChart3, CalendarDays, ClipboardCheck, LayoutGrid, Settings, User, Vote, Wallet, X } from 'lucide-react'
 import { useAuth } from '../store/auth'
 import Topbar from './Topbar'
-import ProductTour from './ProductTour'
+import Onboarding from './Onboarding'
 import InstallBanner from './InstallBanner'
 import { canOpen } from '../lib/roles'
 import { useDashboardTitle } from '../lib/useDashboardTitle'
+import { useApplications } from '../store/applications'
 
 // Tab titles for the organiser dashboard.
 const TITLES: [string, string][] = [
   ['/dashboard', 'Overview'],
-  ['/elections', 'Elections'],
-  ['/elections/new', 'New election'],
+  ['/elections', 'Events'],
+  ['/elections/new', 'New event'],
+  ['/applications', 'Applications'],
   ['/candidates', 'Candidates'],
   ['/candidates/new', 'Add candidate'],
   ['/categories', 'Categories'],
@@ -21,13 +23,15 @@ const TITLES: [string, string][] = [
   ['/settings', 'Settings'],
 ]
 
-const links = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutGrid, end: true, tour: 'overview' },
-  { to: '/elections', label: 'Elections', icon: Vote, tour: 'elections' },
-  { to: '/candidates', label: 'Candidates', icon: User, tour: 'candidates' },
-  { to: '/categories', label: 'Categories', icon: AlignLeft, tour: 'categories' },
-  { to: '/results', label: 'Live results', icon: BarChart3, tour: 'results' },
-  { to: '/withdrawals', label: 'Withdrawals', icon: Wallet, tour: 'withdrawals' },
+const links: { to: string; label: string; icon: typeof User; end?: boolean; needsRegistration?: boolean }[] = [
+  { to: '/dashboard', label: 'Overview', icon: LayoutGrid, end: true },
+  { to: '/elections', label: 'Events', icon: CalendarDays },
+  // Only shown once an event has a registration link.
+  { to: '/applications', label: 'Applications', icon: ClipboardCheck, needsRegistration: true },
+  { to: '/candidates', label: 'Candidates', icon: User },
+  { to: '/categories', label: 'Categories', icon: AlignLeft },
+  { to: '/results', label: 'Live results', icon: BarChart3 },
+  { to: '/withdrawals', label: 'Withdrawals', icon: Wallet },
 ]
 
 export function Logo() {
@@ -45,10 +49,12 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 whitespace-nowrap rounded-[10px] px-3 py-3 text-[15px] ${isActive ? 'bg-white/[0.12] font-semibold text-white' : 'text-[#c5d3cc] hover:bg-white/[0.06]'}`
 
 // The menu: organisation, pages and Settings. Used twice: as the fixed sidebar on wide screens and inside the drawer
-// that opens from the top bar on phones. Only the sidebar carries the product tour's markers.
-function SidebarBody({ onNavigate, tour }: { onNavigate?: () => void; tour?: boolean }) {
+// that opens from the top bar on phones.
+function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const org = useAuth((s) => s.user?.organisation)
   const role = useAuth((s) => s.user?.role)
+  const registration = useApplications((s) => s.enabled)
+  const pending = useApplications((s) => s.pending)
   return (
     <>
       <div className="px-2">
@@ -59,10 +65,15 @@ function SidebarBody({ onNavigate, tour }: { onNavigate?: () => void; tour?: boo
         <div className="mt-0.5 truncate font-semibold">{org?.name}</div>
       </div>
       <nav aria-label="Main" className="flex flex-col gap-1">
-        {links.filter((l) => !role || canOpen(role, l.to)).map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.end} className={navClass} onClick={onNavigate} data-tour={tour ? l.tour : undefined}>
+        {links.filter((l) => (!role || canOpen(role, l.to)) && (!l.needsRegistration || registration)).map((l) => (
+          <NavLink key={l.to} to={l.to} end={l.end} className={navClass} onClick={onNavigate}>
             <l.icon size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
             {l.label}
+            {l.needsRegistration && pending > 0 && (
+              <span aria-label={`${pending} waiting`} className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-ink">
+                {pending}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -75,8 +86,15 @@ function SidebarBody({ onNavigate, tour }: { onNavigate?: () => void; tour?: boo
 }
 
 export default function Layout() {
-  const showTour = useAuth((s) => s.user?.showTour && s.user.role === 'orgadmin')
+  // A new organiser is first asked what they want to run; the account remembers once they have answered.
+  const showWelcome = useAuth((s) => s.user?.showTour && s.user.role === 'orgadmin')
+  const role = useAuth((s) => s.user?.role)
+  const loadApplications = useApplications((s) => s.load)
   const { pathname } = useLocation()
+  // Learn whether the Applications menu is on, and how many are waiting, for the roles that can decide on them.
+  useEffect(() => {
+    if (role === 'orgadmin' || role === 'electoral_commission') void loadApplications()
+  }, [role, loadApplications, pathname])
   useDashboardTitle(TITLES)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -98,9 +116,9 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      {showTour && <ProductTour />}
+      {showWelcome && <Onboarding />}
       <aside className="hidden shrink-0 flex-col gap-6 bg-ink px-4 py-6 text-[#e8efeb] md:sticky md:top-0 md:flex md:h-screen md:w-60 md:self-start md:overflow-y-auto">
-        <SidebarBody tour />
+        <SidebarBody />
       </aside>
       {menuOpen && (
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[55] md:hidden">

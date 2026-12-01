@@ -3,17 +3,22 @@ import { Clock } from 'lucide-react'
 import { useAuth } from '../store/auth'
 import { useNotifications } from '../store/notifications'
 import { toast } from '../store/toast'
+import { hasUnreportedActivity, markActivity, refreshSession, secondsSinceRefresh, watchSessionTimes } from '../lib/session'
 import { Button } from './ui'
 
 // How long before the session ends the warning appears.
-const WARN_MS = Number(import.meta.env.VITE_SESSION_WARN_MINUTES ?? 5) * 60_000
+const WARN_MS = Number(import.meta.env.VITE_SESSION_WARN_MINUTES ?? 2) * 60_000
+// How often activity is reported to the server while the person is using the app.
+const REPORT_SECONDS = 60
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-// Five minutes before the session ends, asks whether to stay signed in or log out. The session is never
-// extended silently: only an explicit "Stay logged in" renews it. Renders nothing the rest of the time.
+// Keeps the session going while the person is using the app, and signs them out after a spell of no activity (the
+// server enforces the same limit). Shortly before that, or before the longest a session may last, it asks what to do.
+// While the question is showing, moving the mouse does not count: only the button does. Renders nothing otherwise.
 export default function SessionGuard() {
   const signedIn = useAuth((s) => Boolean(s.user))
   const expiresIso = useAuth((s) => s.user?.sessionExpiresAt)
@@ -21,6 +26,8 @@ export default function SessionGuard() {
   const refresh = useAuth((s) => s.refresh)
   const logout = useAuth((s) => s.logout)
   const resetNotifications = useNotifications((s) => s.reset)
+  const maxIso = useAuth((s) => s.user?.sessionMaxExpiresAt)
+  const setSessionTimes = useAuth((s) => s.setSessionTimes)
   const expiresAt = expiresIso ? Date.parse(expiresIso) : null
 
   const [now, setNow] = useState(Date.now())
@@ -39,25 +46,58 @@ export default function SessionGuard() {
 
   const left = expiresAt ? expiresAt - now : null
   const expired = left !== null && left <= 0
-  const warning = left !== null && left > 0 && left <= WARN_MS
+  const nearEnd = left !== null && left > 0 && left <= WARN_MS
+  // The end of session last checked with the server. The question is only shown for an end confirmed this way: what this
+  // tab knows can be behind (activity not yet reported, or another tab's), and showing first made the question flash up
+  // and vanish again.
+  const [confirmed, setConfirmed] = useState<number | null>(null)
+  const warning = nearEnd && confirmed === expiresAt
 
-  // Time ran out: sign out here and say why. (The server already refuses the old session.)
+  // The session cannot be extended once its end is the longest it may last.
+  const final = Boolean(maxIso && expiresAt && Date.parse(maxIso) <= expiresAt)
+
+  // Another tab's activity moves the end of the session for this one too.
+  useEffect(() => watchSessionTimes(setSessionTimes), [setSessionTimes])
+
+  useEffect(() => {
+    if (!signedIn || warning) return
+    let last = 0
+    const seen = () => {
+      if (Date.now() - last < 1000) return
+      last = Date.now()
+      markActivity()
+    }
+    ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, seen, { capture: true, passive: true }))
+    const report = setInterval(() => {
+      if (hasUnreportedActivity() && secondsSinceRefresh() >= REPORT_SECONDS) refreshSession().catch(() => {})
+    }, 5000)
+    return () => {
+      ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, seen, { capture: true }))
+      clearInterval(report)
+    }
+  }, [signedIn, warning])
+
+  // Time ran out here. Another tab may have kept the session going, so ask the server before signing out.
   useEffect(() => {
     if (!expired) return
     ;(async () => {
+      const user = await refresh()
+      if (user?.sessionExpiresAt && Date.parse(user.sessionExpiresAt) > Date.now()) return
+      const stillShown = Boolean(useAuth.getState().user)
       await logout().catch(() => {})
       resetNotifications()
-      toast.info('Your session has expired', 'Please sign in again to continue.')
+      if (stillShown) toast.info('Your session has expired', 'Please sign in again to continue.')
     })()
-  }, [expired, logout, resetNotifications])
+  }, [expired, refresh, logout, resetNotifications])
 
-  // Another tab may have renewed the session. Ask the server once before bothering the person.
+  // Before bothering the person, report anything they did since the last report, or learn of another tab's activity.
   useEffect(() => {
-    if (warning && checkedFor.current !== expiresAt) {
-      checkedFor.current = expiresAt
-      refresh()
-    }
-  }, [warning, expiresAt, refresh])
+    if (!nearEnd || checkedFor.current === expiresAt) return
+    checkedFor.current = expiresAt
+    // Ask either way: if the server cannot be reached the question still has to appear.
+    const done = () => setConfirmed(expiresAt)
+    ;(hasUnreportedActivity() ? refreshSession() : refresh()).then(done, done)
+  }, [nearEnd, expiresAt, refresh])
 
   // Move focus into the dialog when it opens and give it back when it closes.
   useEffect(() => {
@@ -120,10 +160,12 @@ export default function SessionGuard() {
           <Clock size={24} strokeWidth={1.8} aria-hidden="true" />
         </span>
         <h2 id="session-title" className="mt-4 font-display text-2xl font-bold tracking-tight">
-          Your session is about to expire
+          {final ? 'Your session is ending' : 'Are you still there?'}
         </h2>
         <p id="session-desc" className="mt-2 text-[15px] leading-relaxed text-muted">
-          For your security, sessions end automatically after a set time. Do you want to stay logged in?
+          {final
+            ? 'For your security, a sign-in only lasts so long. Save your work, then sign in again.'
+            : 'For your security, you are signed out after a while with no activity. Do you want to stay logged in?'}
         </p>
         <div role="timer" aria-live="off" className="mt-4 flex items-baseline justify-between rounded-xl bg-ground px-4 py-3">
           <span className="text-sm text-muted">Signing you out in</span>
@@ -133,9 +175,11 @@ export default function SessionGuard() {
           <Button variant="secondary" onClick={leave} disabled={busy}>
             Log out
           </Button>
-          <Button ref={stayBtn} onClick={stay} disabled={busy}>
-            {busy ? 'Extending…' : 'Stay logged in'}
-          </Button>
+          {!final && (
+            <Button ref={stayBtn} onClick={stay} disabled={busy}>
+              {busy ? 'Extending…' : 'Stay logged in'}
+            </Button>
+          )}
         </div>
       </div>
     </div>

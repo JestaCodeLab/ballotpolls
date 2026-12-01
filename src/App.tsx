@@ -17,6 +17,9 @@ import Overview from './pages/Overview'
 import Categories from './pages/Categories'
 import Elections from './pages/Elections'
 import ElectionForm from './pages/ElectionForm'
+import EventWizard from './pages/EventWizard'
+import Applications from './pages/Applications'
+import Apply from './pages/site/Apply'
 import ElectionDetail from './pages/ElectionDetail'
 import AddCandidates from './pages/AddCandidates'
 import Candidates from './pages/Candidates'
@@ -31,6 +34,7 @@ import CandidatePublic from './pages/site/CandidatePublic'
 import SiteNotFound from './pages/site/SiteNotFound'
 import ShortLink from './pages/site/ShortLink'
 import Verify from './pages/site/Verify'
+import Solution from './pages/site/Solution'
 import Settings from './pages/Settings'
 import AdminLayout from './components/admin/AdminLayout'
 import AdminOverview from './pages/admin/AdminOverview'
@@ -112,6 +116,8 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="events" element={<Events />} />
             <Route path="verify" element={<Verify />} />
+            <Route path="apply/:code" element={<Apply />} />
+            <Route path="solutions/:slug" element={<Solution />} />
             <Route path="events/:slug" element={<EventDetail />} />
             <Route path="events/:slug/candidates/:candidateSlug" element={<CandidatePublic />} />
             <Route path="v/:id" element={<ShortLink />} />
@@ -148,7 +154,8 @@ export default function App() {
           <Route element={<Protected />}>
             <Route path="dashboard" element={<Overview />} />
             <Route path="elections" element={<Elections />} />
-            <Route path="elections/new" element={<ElectionForm />} />
+            <Route path="elections/new" element={<EventWizard />} />
+            <Route path="applications" element={<Applications />} />
             <Route path="elections/:id" element={<ElectionDetail />} />
             <Route path="elections/:id/edit" element={<ElectionForm />} />
             <Route path="elections/:id/candidates" element={<AddCandidates />} />

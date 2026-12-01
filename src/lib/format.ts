@@ -1,6 +1,7 @@
 import { formatShortDate, formatTime, pad, toISODate } from './datetime'
 
-export const ghs = (n: number) => `GHS ${n.toFixed(2)}`
+// Money the same way everywhere, with thousands separated: "GHS 168,000.00".
+export const ghs = (n: number) => `GHS ${n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export const initials = (name: string) =>
   name

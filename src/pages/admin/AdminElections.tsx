@@ -1,3 +1,4 @@
+import TypeChip from '../../components/TypeChip'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, CalendarDays, Pencil, RotateCcw, Trash2 } from 'lucide-react'
@@ -48,7 +49,8 @@ export default function AdminElections() {
   }
 
   const base: Column<AdminElection>[] = [
-    { key: 'name', header: 'Election', mobileWide: true, cell: (e) => (tab === 'deleted' ? <span className="font-semibold">{e.name}</span> : <Link to={`/admin/elections/${e.id}`} className="font-semibold hover:underline">{e.name}</Link>) },
+    { key: 'name', header: 'Event', mobileWide: true, cell: (e) => (tab === 'deleted' ? <span className="font-semibold">{e.name}</span> : <Link to={`/admin/elections/${e.id}`} className="font-semibold hover:underline">{e.name}</Link>) },
+    { key: 'type', header: 'Type', cell: (e) => <TypeChip type={e.type} /> },
     { key: 'org', header: 'Organisation', cell: (e) => e.organisation ?? '—' },
     { key: 'code', header: 'Code', className: 'font-mono', cell: (e) => e.eventCode },
     { key: 'status', header: 'Status', cell: (e) => <StatusChip status={e.status} /> },
@@ -103,7 +105,7 @@ export default function AdminElections() {
 
   return (
     <>
-      <PageHeader title="Elections" subtitle="Every election across all organisations." action={<LinkButton to="/admin/elections/new">New election</LinkButton>} />
+      <PageHeader title="Events" subtitle="Every award and election across all organisations." action={<LinkButton to="/admin/elections/new">New event</LinkButton>} />
 
       <div role="tablist" aria-label="Election list" className="flex gap-1 border-b border-line">
         {(['active', 'deleted'] as const).map((t) => (
@@ -115,7 +117,7 @@ export default function AdminElections() {
             onClick={() => setTab(t)}
             className={`-mb-px min-h-12 border-b-[3px] px-5 text-[15px] font-semibold ${tab === t ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}
           >
-            {t === 'active' ? 'Elections' : 'Deleted'}
+            {t === 'active' ? 'Events' : 'Deleted'}
           </button>
         ))}
       </div>
@@ -131,7 +133,7 @@ export default function AdminElections() {
           {q ? 'Try a different name or event code.' : tab === 'deleted' ? 'Elections that organisers delete appear here, and can be restored.' : 'Elections appear here once organisations create them.'}
         </EmptyState>
       ) : (
-        <DataTable columns={columns} rows={rows} rowKey={(e) => e.id} caption={tab === 'deleted' ? 'Deleted elections' : 'Elections'} serverPagination={pagination} noun="elections" minWidth={980} />
+        <DataTable columns={columns} rows={rows} rowKey={(e) => e.id} caption={tab === 'deleted' ? 'Deleted events' : 'Events'} serverPagination={pagination} noun="events" minWidth={980} />
       )}
     </>
   )

@@ -7,6 +7,8 @@ import { SITE_NAME, absoluteUrl } from '../../lib/site'
 import { useNow } from '../../lib/useNow'
 import { formatCountdown, formatDateTime, formatRange, ghs } from '../../lib/format'
 import ElectionCover from '../../components/ElectionCover'
+import TypeChip from '../../components/TypeChip'
+import { eventType } from '../../lib/eventType'
 import { Select, StatusChip } from '../../components/ui'
 import { CandidateCard, Crumbs, DateTile, Section } from '../../components/site/parts'
 import SiteNotFound from './SiteNotFound'
@@ -68,26 +70,28 @@ export default function EventDetail() {
               '@context': 'https://schema.org',
               '@type': 'BreadcrumbList',
               itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Elections', item: absoluteUrl('/events') },
+                { '@type': 'ListItem', position: 1, name: 'Events', item: absoluteUrl('/events') },
                 { '@type': 'ListItem', position: 2, name: e.name, item: pageUrl },
               ],
             },
           ],
         }
-      : { title: missing ? `Election not found | ${SITE_NAME}` : `Loading election | ${SITE_NAME}`, description: 'Elections you can vote in by phone.', noindex: true },
+      : { title: missing ? `Event not found | ${SITE_NAME}` : `Loading event | ${SITE_NAME}`, description: 'Awards and elections you can vote in by phone.', noindex: true },
   )
 
-  if (missing) return <SiteNotFound what="election" />
+  if (missing) return <SiteNotFound what="event" />
   if (!e)
     return (
       <Section className="py-10" >
-        <div role="status" aria-label="Loading election" aria-hidden={false}>
+        <div role="status" aria-label="Loading event" aria-hidden={false}>
           <div className="skeleton h-[360px] w-full rounded-[20px]" />
           <div className="skeleton mt-8 h-10 w-2/3 rounded-lg" />
         </div>
       </Section>
     )
 
+  const t = eventType(e.type)
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
   const category = e.categories.find((c) => c.id === tab) ?? e.categories[0]
   const dial = e.shortcode
   const closes = new Date(e.endsAt).getTime() - now
@@ -101,7 +105,7 @@ export default function EventDetail() {
           <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
           Go Back
         </Link>
-        <Crumbs items={[{ label: 'Elections', to: '/events' }, { label: e.name }]} />
+        <Crumbs items={[{ label: 'Events', to: '/events' }, { label: e.name }]} />
       </div>
 
       <ElectionCover src={e.coverImageUrl} name={e.name} className="mt-[18px] h-[220px] w-full rounded-[20px] md:h-[360px]" />
@@ -111,6 +115,7 @@ export default function EventDetail() {
           <div className="flex flex-wrap items-center gap-3.5">
             <h1 className="font-display text-4xl font-bold tracking-tight md:text-[44px] md:leading-[1.1]">{e.name}</h1>
             <StatusChip status={e.status} />
+            <TypeChip type={e.type} />
           </div>
           <div className="mt-5 flex flex-wrap gap-x-9 gap-y-3.5">
             <DateTile icon={<CalendarDays size={20} strokeWidth={1.8} aria-hidden="true" />} label="Voting opens" value={formatDateTime(e.startsAt)} />
@@ -123,7 +128,7 @@ export default function EventDetail() {
           <div className="relative z-[2] rounded-[20px] bg-ink p-7 text-[#e8efeb] shadow-[0_20px_50px_rgba(16,32,27,0.28)]">
             <div className="text-sm text-[#a9bbb3]">How to vote</div>
             {e.status === 'closed' ? (
-              <p className="mt-3 text-base leading-relaxed">Voting in this election has closed. Thank you to everyone who took part.</p>
+              <p className="mt-3 text-base leading-relaxed">Voting in this {t.label.toLowerCase()} has closed. Thank you to everyone who took part.</p>
             ) : (
               <>
                 {dial && (
@@ -139,7 +144,7 @@ export default function EventDetail() {
               <ol className="mt-5 list-decimal space-y-2 pl-5 text-[15px] leading-normal text-[#c5d3cc]">
                 {!dial && <li>Dial the short code.</li>}
                 <li>
-                  Enter the candidate's code, shown as <span className="inline-block rounded-md bg-accent px-2 py-0.5 text-sm font-bold text-ink">Code</span> on each candidate below.
+                  Enter the {t.person}'s code, shown as <span className="inline-block rounded-md bg-accent px-2 py-0.5 text-sm font-bold text-ink">Code</span> on each {t.person} below.
                 </li>
                 <li>Confirm your vote.</li>
                 <li>Approve the mobile money payment on your phone.</li>
@@ -151,10 +156,10 @@ export default function EventDetail() {
       </div>
 
       <section aria-labelledby="standing" className="mt-14">
-        <h2 id="standing" className="font-display text-[32px] font-bold tracking-tight">Candidates and their codes</h2>
-        <p className="mb-5 mt-1.5 text-base text-muted">Find your candidate, then enter their code when you vote.</p>
+        <h2 id="standing" className="font-display text-[32px] font-bold tracking-tight">{cap(t.people)} and their codes</h2>
+        <p className="mb-5 mt-1.5 text-base text-muted">Find your {t.person}, then enter their code when you vote.</p>
         {e.categories.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-field bg-white px-6 py-12 text-center text-muted">The candidates for this election have not been announced yet.</p>
+          <p className="rounded-2xl border border-dashed border-field bg-white px-6 py-12 text-center text-muted">The {t.people} for this {t.label.toLowerCase()} have not been announced yet.</p>
         ) : (
           <>
             {/* On a phone the categories are a dropdown, so the candidates start higher up the page. */}

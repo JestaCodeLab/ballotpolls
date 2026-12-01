@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Mail, RefreshCw, Trash2, UserPlus, SlidersHorizontal } from 'lucide-react'
-import { api, errorMessage, type Election, type MemberAccess, type NotificationPrefs, type TeamMember, type TeamRole, type User } from '../lib/api'
+import { api, errorMessage, type Election, type MemberAccess, type NotificationPrefs, type TeamMember, type TeamRole, type User, type SessionTimes } from '../lib/api'
 import { useAuth } from '../store/auth'
 import { toast } from '../store/toast'
 import { Avatar, Button, Card, IconButton, Input, PageHeader, Select, Switch, PasswordInput } from '../components/ui'
@@ -312,8 +312,8 @@ function PasswordSection() {
     if (problem) return toast.error(problem)
     setBusy(true)
     try {
-      const { data } = await api.post<{ sessionExpiresAt: string }>('/auth/change-password', { currentPassword: current, newPassword: next })
-      useAuth.getState().setSessionExpiry(data.sessionExpiresAt)
+      const { data } = await api.post<SessionTimes>('/auth/change-password', { currentPassword: current, newPassword: next })
+      useAuth.getState().setSessionTimes(data)
       setCurrent('')
       setNext('')
       setConfirm('')

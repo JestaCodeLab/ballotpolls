@@ -17,7 +17,9 @@ export interface ImportResult {
 }
 
 interface Props {
-  election: Election
+  // Omitted while an event is still being set up: the checked rows are then handed to onRows instead of being saved.
+  election?: Election
+  onRows?: (rows: ImportRow[]) => void
   categories: Category[]
   onClose: () => void
   // Goes back to the choice that led here, when there was one.
@@ -38,7 +40,7 @@ interface CheckedRow extends ImportRow {
 
 // Upload a spreadsheet of candidates and their categories, look it over, then import it. The categories and candidates
 // it names are created when they do not exist yet and matched when they do, and everyone ends up nominated.
-export default function ImportCandidates({ election, categories, onClose, onBack, onImported }: Props) {
+export default function ImportCandidates({ election, onRows, categories, onClose, onBack, onImported }: Props) {
   const [rows, setRows] = useState<ImportRow[] | null>(null)
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -123,6 +125,10 @@ export default function ImportCandidates({ election, categories, onClose, onBack
   }, [valid])
 
   const run = async () => {
+    if (onRows || !election) {
+      onRows?.(valid)
+      return
+    }
     setBusy(true)
     try {
       const payload = valid.map((r) => ({ category: r.category, subCategory: r.subCategory || undefined, name: r.name, bio: r.bio || undefined }))

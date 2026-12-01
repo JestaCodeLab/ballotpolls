@@ -91,10 +91,7 @@ export default function AdminUssd() {
 
   return (
     <>
-      <PageHeader title="USSD codes" subtitle="The codes voters dial, one for each election. Assign a new one from the election's page." />
-      <div className="flex justify-end">
-        <RefreshButton onClick={load} busy={loading} />
-      </div>
+      <PageHeader title="USSD codes" subtitle="The codes voters dial, one for each election. Assign a new one from the election's page." action={<RefreshButton onClick={load} busy={loading} />} />
       {rows === null ? (
         <TableViewSkeleton />
       ) : rows.length === 0 ? (
