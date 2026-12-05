@@ -38,10 +38,10 @@ export default function EventDetail() {
   useSeo(
     e
       ? {
-          title: `${e.name} | Vote by phone | ${SITE_NAME}`,
+          title: `${e.name} | ${e.ussdVoting === false ? 'Vote' : 'Vote by phone'} | ${SITE_NAME}`,
           description: (
             e.description?.trim() ||
-            `Vote in ${e.name}. ${e.shortcode ? `Dial ${e.shortcode} and enter your candidate's code.` : "Dial the short code and enter your candidate's code."} ${ghs(e.pricePerVote)} per vote. ${formatRange(e.startsAt, e.endsAt)}.`
+            `Vote in ${e.name}. ${e.ussdVoting === false ? '' : e.shortcode ? `Dial ${e.shortcode} and enter your candidate's code. ` : "Dial the short code and enter your candidate's code. "}${ghs(e.pricePerVote)} per vote. ${formatRange(e.startsAt, e.endsAt)}.`
           ).slice(0, 300),
           path,
           image: e.coverImageUrl,
@@ -94,6 +94,8 @@ export default function EventDetail() {
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
   const category = e.categories.find((c) => c.id === tab) ?? e.categories[0]
   const dial = e.shortcode
+  const ussd = e.ussdVoting !== false
+  const online = e.onlineVoting && e.status === 'live'
   const closes = new Date(e.endsAt).getTime() - now
   const opens = new Date(e.startsAt).getTime() - now
   const clock = e.status === 'live' ? `Voting closes in ${formatCountdown(closes)}` : e.status === 'upcoming' ? `Voting opens in ${formatCountdown(opens)}` : 'Voting has closed'
@@ -131,6 +133,8 @@ export default function EventDetail() {
               <p className="mt-3 text-base leading-relaxed">Voting in this {t.label.toLowerCase()} has closed. Thank you to everyone who took part.</p>
             ) : (
               <>
+                {online && <p className="mt-3 text-base leading-relaxed">Vote online: choose a {t.person} below and pay by mobile money or card.{ussd && ' Or vote by phone.'}</p>}
+                {!online && !ussd && <p className="mt-3 text-base leading-relaxed">{e.status === 'upcoming' ? 'Voting has not opened yet.' : 'Voting is not offered on this page.'}</p>}
                 {dial && (
                   <div className="mt-3.5 font-display text-[44px] font-bold leading-[1.1]">{dial}</div>
                 )}
@@ -140,7 +144,7 @@ export default function EventDetail() {
               <span className="text-[15px] text-[#a9bbb3]">Price per vote</span>
               <strong className="font-display text-[28px] text-white">{ghs(e.pricePerVote)}</strong>
             </div>
-            {e.status !== 'closed' && (
+            {e.status !== 'closed' && ussd && (
               <ol className="mt-5 list-decimal space-y-2 pl-5 text-[15px] leading-normal text-[#c5d3cc]">
                 {!dial && <li>Dial the short code.</li>}
                 <li>
@@ -156,8 +160,8 @@ export default function EventDetail() {
       </div>
 
       <section aria-labelledby="standing" className="mt-14">
-        <h2 id="standing" className="font-display text-[32px] font-bold tracking-tight">{cap(t.people)} and their codes</h2>
-        <p className="mb-5 mt-1.5 text-base text-muted">Find your {t.person}, then enter their code when you vote.</p>
+        <h2 id="standing" className="font-display text-[32px] font-bold tracking-tight">{cap(t.people)}{ussd && ' and their codes'}</h2>
+        <p className="mb-5 mt-1.5 text-base text-muted">{ussd ? `Find your ${t.person}, then enter their code when you vote.` : `Find your ${t.person} to vote.`}</p>
         {e.categories.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-field bg-white px-6 py-12 text-center text-muted">The {t.people} for this {t.label.toLowerCase()} have not been announced yet.</p>
         ) : (

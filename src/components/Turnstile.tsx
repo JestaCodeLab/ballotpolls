@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-// Cloudflare Turnstile, the "are you human" check on sign-in and registration. It shows only when a site key is set.
+// Cloudflare Turnstile, the "are you human" check on sign-in, registration and forgot password. It shows only when a site key is set.
 export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
 
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
@@ -35,7 +35,7 @@ const load = () => {
 }
 
 interface Props {
-  action: 'login' | 'register'
+  action: 'login' | 'register' | 'forgot-password'
   // The token to send with the form, or '' while there is none.
   onToken: (token: string) => void
   // Change this to get a fresh check: a token works only once.

@@ -15,7 +15,7 @@ const link = 'inline-flex min-h-11 items-center rounded-[10px] px-3.5 text-[15px
 const mobileLink = ({ isActive }: { isActive: boolean }) => `flex min-h-12 items-center rounded-[10px] px-3 text-base ${isActive ? 'bg-brand-tint font-semibold text-[#0b5a43]' : 'text-ink'}`
 const linkOn = ({ isActive }: { isActive: boolean }) => `${link} ${isActive ? 'bg-brand-tint font-semibold text-[#0b5a43] hover:bg-brand-tint' : 'text-ink'}`
 
-// The public website's frame: header with Home, a Solutions menu, Events, Verify payment and a Contact menu, and a footer. Pages go in the middle.
+// The public website's frame: header with Home, a Solutions menu, Events, Verify payment and Contact, and a footer. Pages go in the middle.
 export default function SiteLayout() {
   const user = useAuth((s) => s.user)
   const { pathname } = useLocation()
@@ -55,7 +55,9 @@ export default function SiteLayout() {
             <NavLink to="/verify" className={linkOn}>
               Verify payment
             </NavLink>
-            <ContactMenu />
+            <a href={`mailto:${SUPPORT_EMAIL}`} className={`${link} text-ink`}>
+              Contact
+            </a>
           </nav>
           <div className="flex items-center gap-1.5 md:gap-2">
             {user ? (
@@ -107,23 +109,12 @@ export default function SiteLayout() {
                   Verify payment
                 </NavLink>
               </div>
-              {(SUPPORT_EMAIL || WHATSAPP_URL) && (
-                <div className="mt-2 border-t border-line pt-2">
-                  <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Contact</div>
-                  {SUPPORT_EMAIL && (
-                    <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-12 items-center gap-3 rounded-[10px] px-3 text-base text-ink">
-                      <Mail size={18} strokeWidth={1.8} aria-hidden="true" className="text-brand" />
-                      Email
-                    </a>
-                  )}
-                  {WHATSAPP_URL && (
-                    <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center gap-3 rounded-[10px] px-3 text-base text-ink">
-                      <WhatsAppIcon size={18} className="text-[#25D366]" />
-                      WhatsApp
-                    </a>
-                  )}
-                </div>
-              )}
+              <div className="mt-2 border-t border-line pt-2">
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-12 items-center gap-3 rounded-[10px] px-3 text-base text-ink">
+                  <Mail size={18} strokeWidth={1.8} aria-hidden="true" className="text-brand" />
+                  Contact
+                </a>
+              </div>
             </nav>
             {!user && (
               <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-4">
@@ -168,23 +159,19 @@ export default function SiteLayout() {
               <Link to="/login" className="text-[#e8efeb] hover:underline">Sign in</Link>
               <Link to="/register" className="text-[#e8efeb] hover:underline">Register</Link>
             </nav>
-            {(SUPPORT_EMAIL || WHATSAPP_URL) && (
-              <div className="flex flex-col gap-2 text-[15px]">
-                <span className="text-[13px] font-semibold uppercase tracking-wider text-[#a9bbb3]">Connect with us</span>
-                {SUPPORT_EMAIL && (
-                  <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex items-center gap-2.5 text-[#e8efeb] hover:underline">
-                    <Mail size={18} strokeWidth={1.8} aria-hidden="true" />
-                    Email us
-                  </a>
-                )}
-                {WHATSAPP_URL && (
-                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 text-[#e8efeb] hover:underline">
-                    <WhatsAppIcon size={18} />
-                    WhatsApp
-                  </a>
-                )}
-              </div>
-            )}
+            <div className="flex flex-col gap-2 text-[15px]">
+              <span className="text-[13px] font-semibold uppercase tracking-wider text-[#a9bbb3]">Connect with us</span>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex items-center gap-2.5 text-[#e8efeb] hover:underline">
+                <Mail size={18} strokeWidth={1.8} aria-hidden="true" />
+                Email us
+              </a>
+              {WHATSAPP_URL && (
+                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 text-[#e8efeb] hover:underline">
+                  <WhatsAppIcon size={18} />
+                  WhatsApp
+                </a>
+              )}
+            </div>
           </div>
           <div className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5 text-[13px]">
             <div>
@@ -293,16 +280,6 @@ function SolutionsMenu() {
   const { pathname } = useLocation()
   const items: MenuItem[] = SOLUTIONS.map((s) => ({ key: s.slug, to: `/solutions/${s.slug}`, icon: <s.icon size={20} strokeWidth={1.8} aria-hidden="true" />, title: s.name, body: s.blurb }))
   return <NavDropdown label="Solutions" items={items} active={pathname.startsWith('/solutions')} width="w-80" />
-}
-
-// "Contact" with a small menu: email and WhatsApp. An option only shows if its setting is filled in; with neither, the
-// whole menu is left out rather than showing a dead button.
-function ContactMenu() {
-  const items: MenuItem[] = []
-  if (SUPPORT_EMAIL) items.push({ key: 'email', href: `mailto:${SUPPORT_EMAIL}`, icon: <Mail size={18} strokeWidth={1.8} aria-hidden="true" />, title: 'Email' })
-  if (WHATSAPP_URL) items.push({ key: 'whatsapp', href: WHATSAPP_URL, external: true, icon: <WhatsAppIcon size={18} className="text-[#25D366]" />, title: 'WhatsApp' })
-  if (!items.length) return null
-  return <NavDropdown label="Contact" items={items} width="w-56" align="right" />
 }
 
 // For someone who is signed in: their name and picture, opening a menu back into the account (dashboard, live results,

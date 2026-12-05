@@ -195,6 +195,12 @@ export interface PublicElection {
   organisation?: string
   // What voters dial for this election, once a BallotPolls admin has assigned a code.
   shortcode?: string
+  // Whether votes can be bought on the website, and the voting rules that shape the form.
+  onlineVoting?: boolean
+  // false when the public pages should not offer voting by phone.
+  ussdVoting?: boolean
+  voterLimit?: 'once' | 'multiple'
+  votesPerPayment?: 'one' | 'many'
   updatedAt?: string
 }
 
@@ -306,6 +312,7 @@ export interface AdminPayment {
   votes: number
   callbackOwed?: boolean
   operator?: string
+  channel?: 'ussd' | 'web'
   election?: string
   organisation?: string
   category?: string
@@ -380,6 +387,8 @@ export interface AdminElectionDetail extends AdminElectionRow {
   shortcode?: string | null
   // The election's USSD code even when switched off, or null until one is assigned.
   ussd: AdminUssdService | null
+  publicVoting: { online: boolean; ussd: boolean }
+  onlineVotingAvailable: boolean
 }
 
 /* ---------- Super admin SMS ---------- */

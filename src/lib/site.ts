@@ -1,14 +1,14 @@
 // Settings for the public website. All are optional settings in client/.env.
 //   VITE_SITE_URL:         the website's address, e.g. https://ballotpolls.example.com. Used in canonical links and share previews.
-//   VITE_SUPPORT_EMAIL:    the address behind Contact > Email.
-//   VITE_WHATSAPP_NUMBER:  the number behind Contact > WhatsApp, with country code, digits only (233241234567).
+//   VITE_WHATSAPP_NUMBER:  the number behind the footer's WhatsApp link, with country code, digits only (233241234567).
 //   VITE_FACEBOOK_URL / VITE_INSTAGRAM_URL: the pages behind the footer's social icons.
 
 export const SITE_NAME = 'BallotPolls'
 export const SITE_URL = ((import.meta.env.VITE_SITE_URL as string | undefined) ?? (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '')
 export const absoluteUrl = (path: string) => `${SITE_URL}${path}`
 
-export const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL as string | undefined
+// Where the Contact link and every other email link on the website send people.
+export const SUPPORT_EMAIL = 'support@ballotpolls.com'
 const whatsappDigits = (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined)?.replace(/\D/g, '')
 export const WHATSAPP_URL = whatsappDigits ? `https://wa.me/${whatsappDigits}` : undefined
 export const FACEBOOK_URL = (import.meta.env.VITE_FACEBOOK_URL as string | undefined) || 'https://www.facebook.com'
