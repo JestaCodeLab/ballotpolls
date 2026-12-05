@@ -34,6 +34,7 @@ import CandidatePublic from './pages/site/CandidatePublic'
 import SiteNotFound from './pages/site/SiteNotFound'
 import ShortLink from './pages/site/ShortLink'
 import Verify from './pages/site/Verify'
+import VoteComplete from './pages/site/VoteComplete'
 import Solution from './pages/site/Solution'
 import Settings from './pages/Settings'
 import AdminLayout from './components/admin/AdminLayout'
@@ -116,6 +117,7 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="events" element={<Events />} />
             <Route path="verify" element={<Verify />} />
+            <Route path="vote/complete" element={<VoteComplete />} />
             <Route path="apply/:code" element={<Apply />} />
             <Route path="solutions/:slug" element={<Solution />} />
             <Route path="events/:slug" element={<EventDetail />} />

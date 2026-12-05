@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart3, Coins, Download, Image as ImageIcon, Loader2, Pencil, Plus, Trash2, Vote, X } from 'lucide-react'
 import { api, errorMessage, type AdminElectionDetail, type Category, type Nomination } from '../../lib/api'
-import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatIcon, StatusChip } from '../../components/ui'
+import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatIcon, StatusChip, Switch } from '../../components/ui'
 import AddCandidatesModal from '../../components/admin/AddCandidatesModal'
+import PaymentsList from '../../components/admin/PaymentsList'
 import FlyerModal, { adminFlyerData } from '../../components/admin/FlyerModal'
 import UssdServiceModal from '../../components/admin/UssdServiceModal'
 import { disconnectUssd } from '../../components/admin/disconnectUssd'
@@ -15,7 +16,7 @@ import { formatDateTime, ghs } from '../../lib/format'
 import { toast } from '../../store/toast'
 import { confirmDelete } from '../../store/confirm'
 
-type Tab = 'details' | 'candidates'
+type Tab = 'details' | 'candidates' | 'payments'
 
 const Row = ({ k, children }: { k: string; children: React.ReactNode }) => (
   <div className="flex justify-between gap-4 border-t border-line py-2.5 text-sm first:border-t-0">
@@ -33,7 +34,7 @@ export default function AdminElectionDetailPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [error, setError] = useState<string | null>(null)
   const [search] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(search.get('tab') === 'candidates' ? 'candidates' : 'details')
+  const [tab, setTab] = useState<Tab>(search.get('tab') === 'candidates' ? 'candidates' : search.get('tab') === 'payments' ? 'payments' : 'details')
   // Opens the add-candidates window; `category` is set when it was opened from one category's own button.
   const [adding, setAdding] = useState<{ category?: string } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -102,6 +103,16 @@ export default function AdminElectionDetailPage() {
     }
   }
 
+  const setPublicVoting = async (change: { online?: boolean; ussd?: boolean }) => {
+    try {
+      const { data } = await api.patch<AdminElectionDetail['publicVoting']>(`/admin/elections/${e.id}/public-voting`, change)
+      setE({ ...e, publicVoting: data })
+      toast.success('Public voting updated', e.name)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }
+
   const back = e.organisation ? { to: `/admin/organisations/${e.organisation.id}`, label: `Back to ${e.organisation.name}` } : { to: '/admin/elections', label: 'Back to elections' }
   const started = e.status !== 'upcoming'
   const candidates = noms.length
@@ -149,7 +160,7 @@ export default function AdminElectionDetailPage() {
       />
 
       <div role="tablist" aria-label="Election sections" className="flex gap-1 border-b border-line">
-        {(['details', 'candidates'] as const).map((t) => (
+        {(['details', 'candidates', 'payments'] as const).map((t) => (
           <button
             key={t}
             role="tab"
@@ -160,7 +171,7 @@ export default function AdminElectionDetailPage() {
             onClick={() => setTab(t)}
             className={`-mb-px min-h-12 border-b-[3px] px-5 text-[15px] font-semibold ${tab === t ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}
           >
-            {t === 'details' ? 'Details' : `Categories & candidates (${candidates})`}
+            {t === 'details' ? 'Details' : t === 'candidates' ? `Categories & candidates (${candidates})` : 'Payments'}
           </button>
         ))}
       </div>
@@ -210,6 +221,19 @@ export default function AdminElectionDetailPage() {
           </div>
           <div className="space-y-5">
             <ElectionCover src={e.coverImageUrl} name={e.name} className="aspect-video w-full rounded-[14px]" />
+            <Card>
+              <h2 className="mb-2 font-display text-xl font-bold">Voting on public pages</h2>
+              <div className="flex items-center justify-between gap-4 py-2.5 text-sm font-semibold">
+                Online voting
+                <Switch label="Online voting on public pages" checked={e.publicVoting.online} onChange={(online) => setPublicVoting({ online })} />
+              </div>
+              {e.publicVoting.online && !e.onlineVotingAvailable && <p className="text-sm text-danger">Online voting is not set up on the server yet, so voters will not see it.</p>}
+              <div className="flex items-center justify-between gap-4 border-t border-line py-2.5 text-sm font-semibold">
+                USSD voting
+                <Switch label="USSD voting on public pages" checked={e.publicVoting.ussd} onChange={(ussd) => setPublicVoting({ ussd })} />
+              </div>
+              <p className="text-sm leading-relaxed text-muted">Switching USSD off hides it from the public pages. Voters who already know the code can still dial it.</p>
+            </Card>
             <Card>
               <h2 className="mb-2 font-display text-xl font-bold">USSD voting code</h2>
               {e.ussd ? (
@@ -310,6 +334,11 @@ export default function AdminElectionDetailPage() {
               </Card>
             ))
           )}
+        </section>
+      )}
+      {tab === 'payments' && (
+        <section role="tabpanel" id="epanel-payments" aria-labelledby="etab-payments" className="flex flex-col gap-5">
+          <PaymentsList electionId={e.id} />
         </section>
       )}
       {editingUssd && <UssdServiceModal election={{ id: e.id, name: e.name }} service={e.ussd} onClose={() => setEditingUssd(false)} onSaved={load} />}

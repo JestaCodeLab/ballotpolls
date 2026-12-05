@@ -10,6 +10,7 @@ import { formatCountdown, ghs } from '../../lib/format'
 import { CandidatePhoto, Crumbs, Section } from '../../components/site/parts'
 import { eventType } from '../../lib/eventType'
 import SiteNotFound from './SiteNotFound'
+import VotePanel from '../../components/site/VotePanel'
 
 // A candidate's number as voters see it: "2", not "02".
 const pad = (n: number) => String(n)
@@ -75,6 +76,8 @@ export default function CandidatePublic() {
   const closed = election.status === 'closed'
   const clock = election.status === 'live' ? `Voting closes in ${formatCountdown(new Date(election.endsAt).getTime() - now)}` : election.status === 'upcoming' ? `Voting opens in ${formatCountdown(new Date(election.startsAt).getTime() - now)}` : 'Voting has closed'
   const dial = election.shortcode
+  const ussd = election.ussdVoting !== false
+  const online = election.onlineVoting && election.status === 'live'
   // Nobody can have voted before voting opens, so a count of zero would only be noise.
   const showVotes = election.status !== 'upcoming'
   const step = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white'
@@ -182,32 +185,39 @@ export default function CandidatePublic() {
                   <div className="mt-[18px] text-[15px] text-[#c5d3cc]">{categoryName(current)}</div>
                 )}
 
-                <div className="mt-5 rounded-[22px] bg-accent px-[22px] py-[18px] text-center text-ink">
-                  <div className="text-xs font-bold tracking-[0.18em]">CANDIDATE CODE</div>
-                  <div aria-live="polite" className="mt-1.5 font-display text-[72px] font-bold leading-none tracking-[0.02em] md:text-[84px]">{pad(current.code)}</div>
-                </div>
+                {ussd && (
+                  <>
+                  <div className="mt-5 rounded-[22px] bg-accent px-[22px] py-[18px] text-center text-ink">
+                    <div className="text-xs font-bold tracking-[0.18em]">CANDIDATE CODE</div>
+                    <div aria-live="polite" className="mt-1.5 font-display text-[72px] font-bold leading-none tracking-[0.02em] md:text-[84px]">{pad(current.code)}</div>
+                  </div>
 
-                <ol className="mt-[22px] flex flex-col gap-3.5">
-                  <li className="flex items-center gap-3">
-                    <span className={step}>1</span>
-                    <span className="text-base">{dial ? <>Dial <strong className="text-xl text-white">{dial}</strong></> : 'Dial the short code'}</span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <span className={step}>2</span>
-                    <span className="text-base">Enter code <strong className="text-xl text-accent">{pad(current.code)}</strong></span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <span className={step}>3</span>
-                    <span className="text-base">Confirm and approve the payment</span>
-                  </li>
-                </ol>
+                  <ol className="mt-[22px] flex flex-col gap-3.5">
+                    <li className="flex items-center gap-3">
+                      <span className={step}>1</span>
+                      <span className="text-base">{dial ? <>Dial <strong className="text-xl text-white">{dial}</strong></> : 'Dial the short code'}</span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                      <span className={step}>2</span>
+                      <span className="text-base">Enter code <strong className="text-xl text-accent">{pad(current.code)}</strong></span>
+                    </li>
+                    <li className="flex items-center gap-3">
+                      <span className={step}>3</span>
+                      <span className="text-base">Confirm and approve the payment</span>
+                    </li>
+                  </ol>
 
-                {dial && (
-                  <a href={`tel:${dial.replace(/#/g, '%23')}`} className="mt-[22px] flex min-h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-brand text-base font-bold !text-white hover:bg-brand-dark">
-                    <Phone size={20} strokeWidth={2} aria-hidden="true" />
-                    Tap to dial on this phone
-                  </a>
+                  {dial && (
+                    <a href={`tel:${dial.replace(/#/g, '%23')}`} className="mt-[22px] flex min-h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-brand text-base font-bold !text-white hover:bg-brand-dark">
+                      <Phone size={20} strokeWidth={2} aria-hidden="true" />
+                      Tap to dial on this phone
+                    </a>
+                  )}
+                  </>
                 )}
+
+                {online && <VotePanel key={current.categoryId} election={election} candidateSlug={candidate.slug} categoryId={current.categoryId} candidateName={candidate.name} />}
+                {!ussd && !online && <p className="mt-5 text-base leading-relaxed">{election.status === 'upcoming' ? 'Voting has not opened yet.' : 'Voting is not offered on this page.'}</p>}
               </>
             )}
 
@@ -222,7 +232,7 @@ export default function CandidatePublic() {
               </div>
             </div>
           </div>
-          <p className="mx-1 mt-3.5 text-[13px] leading-relaxed text-muted">Every paid vote counts. Vote as many times as you like.</p>
+          <p className="mx-1 mt-3.5 text-[13px] leading-relaxed text-muted">{election.voterLimit === 'once' ? 'Each phone number may vote once in a category.' : 'Every paid vote counts. Vote as many times as you like.'}</p>
         </aside>
       </div>
     </Section>

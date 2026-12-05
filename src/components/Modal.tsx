@@ -11,13 +11,15 @@ interface Props {
   size?: 'md' | 'lg' | 'xl'
   // Cannot be closed: no close button, and Escape or a click outside do nothing. For a step the person must finish.
   locked?: boolean
+  // A click outside does not close it, so a stray one cannot lose what is in progress.
+  stayOnOutsideClick?: boolean
 }
 
 const widths = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' }
 
 // The shared window for the "do it here without leaving the page" steps: dims the page, keeps keyboard focus inside,
 // closes on Escape or a click outside, and scrolls its own content when it is long.
-export default function Modal({ title, description, onClose, children, footer, size = 'md', locked }: Props) {
+export default function Modal({ title, description, onClose, children, footer, size = 'md', locked, stayOnOutsideClick }: Props) {
   const id = useId()
   const dialog = useRef<HTMLDivElement>(null)
   const returnFocus = useRef<HTMLElement | null>(document.activeElement as HTMLElement | null)
@@ -46,7 +48,7 @@ export default function Modal({ title, description, onClose, children, footer, s
   }
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-ink/60 p-4" onMouseDown={(e) => !locked && e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-ink/60 p-4" onMouseDown={(e) => !locked && !stayOnOutsideClick && e.target === e.currentTarget && onClose()}>
       <div
         ref={dialog}
         role="dialog"
