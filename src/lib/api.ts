@@ -143,6 +143,9 @@ export interface Election {
   voterLimit?: 'once' | 'multiple'
   votesPerPayment?: 'one' | 'many'
   rulesSet?: boolean
+  // Voting on the public pages. Available is false while the server is not set up for it.
+  onlineVoting?: boolean
+  onlineVotingAvailable?: boolean
   // Candidate registration: enabled once the organiser has generated the link. The link is /apply/<eventCode>.
   registration?: RegistrationInfo
   eventCode: string

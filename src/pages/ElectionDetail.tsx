@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, type Category, type Election, type Nomination } from '../lib/api'
 import { Download, FileSpreadsheet, ListChecks, Loader2, Plus, Tags } from 'lucide-react'
-import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatusChip } from '../components/ui'
+import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatusChip, Switch } from '../components/ui'
 import { downloadFlyer } from '../lib/flyer'
 import { candidateShortUrl } from '../lib/site'
 import { useAuth } from '../store/auth'
@@ -139,6 +139,16 @@ export default function ElectionDetail() {
       await api.delete(`/elections/${id}/nominations/${n.id}`)
       await load()
       toast.success('Candidate removed', `${n.candidate.name} is no longer in this category.`)
+    } catch (err) {
+      toast.fromError(err)
+    }
+  }
+
+  const setOnlineVoting = async (online: boolean) => {
+    try {
+      const { data } = await api.patch<Election>(`/elections/${id}/online-voting`, { online })
+      setElection(data)
+      toast.success(online ? 'Online voting switched on' : 'Online voting switched off')
     } catch (err) {
       toast.fromError(err)
     }
@@ -351,6 +361,16 @@ export default function ElectionDetail() {
               </>
             )}
           </div>
+          {user?.role !== 'results_checker' && !closed && (
+            <Card className="p-5">
+              <div className="flex items-center justify-between gap-4 text-sm font-semibold">
+                Online voting
+                <Switch label="Online voting on public pages" checked={election.onlineVoting === true} onChange={setOnlineVoting} />
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">Lets voters pay and vote on the public {t.label.toLowerCase()} page while voting is open.</p>
+              {election.onlineVoting && !election.onlineVotingAvailable && <p className="mt-1.5 text-sm text-danger">Online voting is not available yet, so voters will not see it. Contact BallotPolls.</p>}
+            </Card>
+          )}
           {election.revenue !== undefined && (
             <Card className="p-5">
               <div className="text-sm font-semibold">Revenue (confirmed)</div>
