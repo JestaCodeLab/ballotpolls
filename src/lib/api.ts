@@ -403,6 +403,8 @@ export interface AdminElectionDetail extends AdminElectionRow {
   ussd: AdminUssdService | null
   publicVoting: { online: boolean; ussd: boolean }
   onlineVotingAvailable: boolean
+  // In GHS: what comes off the revenue, and what is due to the organisation.
+  charges: { hubtelFees: number; commission: number; due: number; hubtelRate: number; commissionRate: number }
 }
 
 /* ---------- Super admin SMS ---------- */
