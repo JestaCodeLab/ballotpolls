@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { CircleCheck, Clock, Coins, Wallet } from 'lucide-react'
+import { CircleCheck, Clock, Lock, Wallet } from 'lucide-react'
 import { api, type Withdrawal, type WithdrawalBalance, type WithdrawalStatus } from '../lib/api'
 import { useAuth } from '../store/auth'
 import { toast } from '../store/toast'
 import { formatDateTime, ghs } from '../lib/format'
 import { formatPhone, toLocalPhone } from '../lib/phone'
 import { Button, Card, EmptyState, Input, PageHeader, StatIcon, PasswordInput } from '../components/ui'
+import { BalanceLines, FeeExample, SplitBar } from '../components/Earnings'
 import Pagination from '../components/Pagination'
 import { usePaged } from '../lib/usePaged'
 import { firstProblem } from '../lib/validate'
@@ -93,10 +94,10 @@ export default function Withdrawals() {
   }
 
   const stats = [
-    { label: 'Available to withdraw', value: balance?.available, note: 'Revenue not yet requested', hero: true, icon: Wallet },
+    { label: 'Available to withdraw', value: balance?.available, note: 'After all charges, from closed events', hero: true, icon: Wallet },
+    { label: 'Locked', value: balance?.locked, note: 'Opens when the event closes', icon: Lock },
     { label: 'Pending approval', value: balance?.pending, note: 'In review or being released', icon: Clock },
     { label: 'Released', value: balance?.released, note: 'Paid out so far', icon: CircleCheck },
-    { label: 'Total revenue', value: balance?.total, note: 'Paid, confirmed votes', icon: Coins },
   ]
 
   return (
@@ -121,6 +122,59 @@ export default function Withdrawals() {
         ))}
       </section>
 
+      {balance && (
+        <section className="grid items-start gap-5 lg:grid-cols-5">
+          <Card className="flex flex-col gap-4 lg:col-span-3">
+            <div>
+              <h2 className="font-display text-xl font-bold">Where your money goes</h2>
+              <p className="mt-1 text-sm text-muted">Check this before you withdraw. The charges are already taken off your available balance.</p>
+            </div>
+            <SplitBar balance={balance} />
+            <FeeExample balance={balance} />
+          </Card>
+          <Card className="lg:col-span-2">
+            <h2 className="mb-4 font-display text-xl font-bold">Your balance</h2>
+            <BalanceLines balance={balance} />
+          </Card>
+        </section>
+      )}
+
+      {balance && balance.events.length > 0 && (
+        <Card className="px-3 pb-3">
+          <h2 className="px-3 pb-3 font-display text-xl font-bold">Earnings by event</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-sm">
+              <thead>
+                <tr className="bg-ground text-left text-[#3f4f49]">
+                  <th scope="col" className="px-3 py-3.5 font-semibold">Event</th>
+                  <th scope="col" className="px-3 py-3.5 text-right font-semibold">Voters paid</th>
+                  <th scope="col" className="px-3 py-3.5 text-right font-semibold">Hubtel charge</th>
+                  <th scope="col" className="px-3 py-3.5 text-right font-semibold">Commission</th>
+                  <th scope="col" className="px-3 py-3.5 text-right font-semibold">Your earnings</th>
+                  <th scope="col" className="px-3 py-3.5 font-semibold">Funds</th>
+                </tr>
+              </thead>
+              <tbody>
+                {balance.events.map((ev) => (
+                  <tr key={ev.id} className="border-t border-[#eef2f0]">
+                    <td className="px-3 py-3.5 font-semibold">{ev.name}</td>
+                    <td className="px-3 py-3.5 text-right tabular-nums">{ghs(ev.gross)}</td>
+                    <td className="px-3 py-3.5 text-right tabular-nums text-muted">{ghs(ev.hubtelFees)}</td>
+                    <td className="px-3 py-3.5 text-right tabular-nums text-muted">{ghs(ev.commission)}</td>
+                    <td className="px-3 py-3.5 text-right font-semibold tabular-nums">{ghs(ev.net)}</td>
+                    <td className="px-3 py-3.5">
+                      <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${ev.status === 'closed' ? 'bg-brand-tint text-[#0b5a43]' : 'bg-[#fcefd0] text-[#6b4300]'}`}>
+                        {ev.status === 'closed' ? 'Unlocked' : ev.endsAt ? `Locked until ${formatDateTime(ev.endsAt)}` : 'Locked'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
       <section className="grid items-start gap-5 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <form noValidate onSubmit={submit} className="flex flex-col gap-4">
@@ -132,7 +186,9 @@ export default function Withdrawals() {
                   : noFunds
                     ? balance.total <= 0
                       ? 'You have no revenue yet. It builds up as voters pay for votes.'
-                      : 'All your revenue has already been requested or paid out.'
+                      : balance.locked > 0
+                        ? `${ghs(balance.locked)} is locked and can be withdrawn once the event closes.`
+                        : 'All your earnings have already been requested or paid out.'
                     : `Up to ${ghs(balance.available)} is available.`}
               </p>
             </div>

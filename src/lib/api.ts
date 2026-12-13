@@ -108,11 +108,22 @@ export interface Withdrawal {
   codeExpiresAt?: string
 }
 
+// All amounts in GHS.
 export interface WithdrawalBalance {
+  // What voters paid.
   total: number
+  hubtelFees: number
+  commission: number
+  // What is left for the organisation after both.
+  net: number
+  // The part of net from events still open.
+  locked: number
   pending: number
   released: number
   available: number
+  hubtelRate: number
+  commissionRate: number
+  events: { id: string; name: string; status: ElectionStatus; endsAt?: string; gross: number; hubtelFees: number; commission: number; net: number }[]
 }
 
 export interface Category {
@@ -503,7 +514,7 @@ export interface OverviewEvent {
 
 export interface Overview {
   totals: { votes: number; events: number; live: number; upcoming: number; candidates: number; categories: number; revenue?: number }
-  balance: { total: number; pending: number; released: number; available: number } | null
+  balance: WithdrawalBalance | null
   live: (OverviewEvent & { today: number; series: { date: string; votes: number }[]; voterLimit: 'once' | 'multiple'; votesPerPayment: 'one' | 'many' }) | null
   leaders: { category: string; parent?: string; name: string; imageUrl?: string | null; votes: number }[]
   daily: { date: string; votes: number }[]
