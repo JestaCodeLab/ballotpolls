@@ -18,7 +18,8 @@ function Line({ label, note, value, strong }: { label: string; note?: string; va
 }
 
 // From what voters paid down to what can be withdrawn now, one deduction to a line.
-export function BalanceLines({ balance: b }: { balance: WithdrawalBalance }) {
+// `deductionsOnly` stops after the charges, for the dashboard card, which shows the available amount on its own.
+export function BalanceLines({ balance: b, deductionsOnly }: { balance: WithdrawalBalance; deductionsOnly?: boolean }) {
   // Requested but still waiting for the SMS code: held back, in none of the other lines.
   const held = Math.round((b.net - b.locked - b.pending - b.released - b.available) * 100) / 100
   return (
@@ -26,12 +27,16 @@ export function BalanceLines({ balance: b }: { balance: WithdrawalBalance }) {
       <Line label="Voters paid" value={ghs(b.total)} />
       <Line label={`Hubtel charge (${pct(b.hubtelRate)})`} value={minus(b.hubtelFees)} />
       <Line label={`BallotPolls commission (${pct(b.commissionRate)})`} value={minus(b.commission)} />
-      <Line label="Your earnings" value={ghs(b.net)} strong />
-      {b.locked > 0 && <Line label="Locked until the event closes" value={minus(b.locked)} />}
-      {held > 0 && <Line label="Waiting for your SMS code" value={minus(held)} />}
-      {b.pending > 0 && <Line label="Pending approval" value={minus(b.pending)} />}
-      {b.released > 0 && <Line label="Already paid out" value={minus(b.released)} />}
-      <Line label="Available to withdraw" value={ghs(b.available)} strong />
+      {!deductionsOnly && (
+        <>
+          <Line label="Your earnings" value={ghs(b.net)} strong />
+          {b.locked > 0 && <Line label="Locked until the event closes" value={minus(b.locked)} />}
+          {held > 0 && <Line label="Waiting for your SMS code" value={minus(held)} />}
+          {b.pending > 0 && <Line label="Pending approval" value={minus(b.pending)} />}
+          {b.released > 0 && <Line label="Already paid out" value={minus(b.released)} />}
+          <Line label="Available to withdraw" value={ghs(b.available)} strong />
+        </>
+      )}
     </dl>
   )
 }

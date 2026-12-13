@@ -206,7 +206,7 @@ function RevenueCard({ balance }: { balance: NonNullable<OverviewData['balance']
         <div className="mt-0.5 font-display text-4xl font-bold tracking-tight">{ghs(balance.available)}</div>
       </div>
       <div className="border-t border-[#eef2f0] pt-3.5">
-        <BalanceLines balance={balance} />
+        <BalanceLines balance={balance} deductionsOnly />
       </div>
       <LinkButton to="/withdrawals" className="mt-auto min-h-12">
         {balance.available > 0 ? 'Withdraw funds' : 'View breakdown'}
