@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BarChart3, Coins, Download, Image as ImageIcon, Loader2, Pencil, Plus, Trash2, Vote, X } from 'lucide-react'
+import { BarChart3, Coins, CreditCard, Download, HandCoins, Image as ImageIcon, Loader2, Pencil, Percent, Plus, Trash2, Vote, X } from 'lucide-react'
 import { api, errorMessage, type AdminElectionDetail, type Category, type Nomination } from '../../lib/api'
 import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatIcon, StatusChip, Switch } from '../../components/ui'
 import AddCandidatesModal from '../../components/admin/AddCandidatesModal'
@@ -177,92 +177,96 @@ export default function AdminElectionDetailPage() {
       </div>
 
       {tab === 'details' && (
-        <section role="tabpanel" id="epanel-details" aria-labelledby="etab-details" className="grid items-start gap-5 lg:grid-cols-3">
-          <div className="space-y-5 lg:col-span-2">
-            <section className="grid grid-cols-2 gap-4">
-              <Card className="p-5">
+        <section role="tabpanel" id="epanel-details" aria-labelledby="etab-details" className="flex flex-col gap-5">
+          <section aria-label="Votes and money" className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+            {[
+              { label: 'Votes', value: e.votes.toLocaleString(), note: 'Paid and confirmed', icon: Vote },
+              { label: 'Revenue', value: ghs(e.revenue), note: 'What voters paid', icon: Coins },
+              { label: `Hubtel charge (${Math.round(e.charges.hubtelRate * 100)}%)`, value: ghs(e.charges.hubtelFees), note: 'Taken by Hubtel from each payment', icon: CreditCard },
+              { label: `Commission (${Math.round(e.charges.commissionRate * 100)}%)`, value: ghs(e.charges.commission), note: 'BallotPolls, after the Hubtel charge', icon: Percent },
+              { label: 'Due to organiser', value: ghs(e.charges.due), note: e.status === 'closed' ? 'Unlocked for withdrawal' : 'Locked until voting closes', icon: HandCoins, hero: true },
+            ].map((c) => (
+              <div key={c.label} className={`rounded-[14px] border p-5 ${c.hero ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="text-sm text-muted">Votes</div>
-                  <StatIcon icon={Vote} />
+                  <div className={`text-sm ${c.hero ? 'text-[#b7c7bf]' : 'text-muted'}`}>{c.label}</div>
+                  <StatIcon icon={c.icon} onDark={c.hero} />
                 </div>
-                <div className="mt-1 font-display text-3xl font-bold tracking-tight">{e.votes.toLocaleString()}</div>
-              </Card>
-              <Card className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="text-sm text-muted">Revenue</div>
-                  <StatIcon icon={Coins} />
-                </div>
-                <div className="mt-1 font-display text-3xl font-bold tracking-tight">{ghs(e.revenue)}</div>
-              </Card>
-            </section>
-            <Card>
-              <h2 className="mb-2 font-display text-xl font-bold">About</h2>
-              {e.description ? <p className="whitespace-pre-line text-[15px] leading-relaxed">{e.description}</p> : <p className="text-sm text-muted">No description.</p>}
-              <dl className="mt-4">
-                <Row k="Organisation">
-                  {e.organisation ? (
-                    <Link to={`/admin/organisations/${e.organisation.id}`} className="text-brand hover:underline">
-                      {e.organisation.name}
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
-                </Row>
-                <Row k="Voting opens">{formatDateTime(e.startsAt)}</Row>
-                <Row k="Voting closes">{formatDateTime(e.endsAt)}</Row>
-                <Row k="Price per vote">{ghs(e.pricePerVote)}</Row>
-                <Row k="Event code">
-                  <span className="font-mono">{e.eventCode}</span>
-                </Row>
-                <Row k="Categories">{groups.length}</Row>
-                <Row k="Candidates (nominations)">{candidates}</Row>
-              </dl>
-            </Card>
-          </div>
-          <div className="space-y-5">
-            <ElectionCover src={e.coverImageUrl} name={e.name} className="aspect-video w-full rounded-[14px]" />
-            <Card>
-              <h2 className="mb-2 font-display text-xl font-bold">Voting on public pages</h2>
-              <div className="flex items-center justify-between gap-4 py-2.5 text-sm font-semibold">
-                Online voting
-                <Switch label="Online voting on public pages" checked={e.publicVoting.online} onChange={(online) => setPublicVoting({ online })} />
+                <div className="mt-1 font-display text-2xl font-bold tracking-tight">{c.value}</div>
+                <div className={`mt-1 text-[13px] ${c.hero ? 'text-accent' : 'text-muted'}`}>{c.note}</div>
               </div>
-              {e.publicVoting.online && !e.onlineVotingAvailable && <p className="text-sm text-danger">Online voting is not set up on the server yet, so voters will not see it.</p>}
-              <div className="flex items-center justify-between gap-4 border-t border-line py-2.5 text-sm font-semibold">
-                USSD voting
-                <Switch label="USSD voting on public pages" checked={e.publicVoting.ussd} onChange={(ussd) => setPublicVoting({ ussd })} />
-              </div>
-              <p className="text-sm leading-relaxed text-muted">Switching USSD off hides it from the public pages. Voters who already know the code can still dial it.</p>
-            </Card>
-            <Card>
-              <h2 className="mb-2 font-display text-xl font-bold">USSD voting code</h2>
-              {e.ussd ? (
-                <>
-                  <div className="font-display text-3xl font-bold tracking-tight">{e.ussd.shortcode}</div>
-                  <div className="mt-1 text-sm text-muted">
-                    "Welcome to {e.ussd.label}" · {e.ussd.active ? 'on' : 'switched off'}
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm leading-relaxed text-muted">
-                  No USSD code yet. Assign the one Hubtel gave for this election, and voters can start voting by phone. A disconnected code can be assigned again by typing it. To move a code straight from another election, use the{' '}
-                  <Link to="/admin/ussd" className="font-semibold text-brand hover:underline">
-                    USSD codes
-                  </Link>{' '}
-                  page.
-                </p>
-              )}
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Button type="button" variant="secondary" onClick={() => setEditingUssd(true)}>
-                  {e.ussd ? 'Edit code and Hubtel addresses' : 'Assign a USSD code'}
-                </Button>
-                {e.ussd && (
-                  <Button type="button" variant="secondary" onClick={async () => (await disconnectUssd(e.ussd!)) && load()} className="text-danger">
-                    Disconnect code
-                  </Button>
+            ))}
+          </section>
+          <div className="grid items-start gap-5 lg:grid-cols-3">
+            <div className="space-y-5 lg:col-span-2">
+              <Card>
+                <h2 className="mb-2 font-display text-xl font-bold">About</h2>
+                {e.description ? <p className="whitespace-pre-line text-[15px] leading-relaxed">{e.description}</p> : <p className="text-sm text-muted">No description.</p>}
+                <dl className="mt-4">
+                  <Row k="Organisation">
+                    {e.organisation ? (
+                      <Link to={`/admin/organisations/${e.organisation.id}`} className="text-brand hover:underline">
+                        {e.organisation.name}
+                      </Link>
+                    ) : (
+                      '—'
+                    )}
+                  </Row>
+                  <Row k="Voting opens">{formatDateTime(e.startsAt)}</Row>
+                  <Row k="Voting closes">{formatDateTime(e.endsAt)}</Row>
+                  <Row k="Price per vote">{ghs(e.pricePerVote)}</Row>
+                  <Row k="Event code">
+                    <span className="font-mono">{e.eventCode}</span>
+                  </Row>
+                  <Row k="Categories">{groups.length}</Row>
+                  <Row k="Candidates (nominations)">{candidates}</Row>
+                </dl>
+              </Card>
+              <Card>
+                <h2 className="mb-2 font-display text-xl font-bold">USSD voting code</h2>
+                {e.ussd ? (
+                  <>
+                    <div className="font-display text-3xl font-bold tracking-tight">{e.ussd.shortcode}</div>
+                    <div className="mt-1 text-sm text-muted">
+                      "Welcome to {e.ussd.label}" · {e.ussd.active ? 'on' : 'switched off'}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm leading-relaxed text-muted">
+                    No USSD code yet. Assign the one Hubtel gave for this election, and voters can start voting by phone. A disconnected code can be assigned again by typing it. To move a code straight from another election, use the{' '}
+                    <Link to="/admin/ussd" className="font-semibold text-brand hover:underline">
+                      USSD codes
+                    </Link>{' '}
+                    page.
+                  </p>
                 )}
-              </div>
-            </Card>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Button type="button" variant="secondary" onClick={() => setEditingUssd(true)}>
+                    {e.ussd ? 'Edit code and Hubtel addresses' : 'Assign a USSD code'}
+                  </Button>
+                  {e.ussd && (
+                    <Button type="button" variant="secondary" onClick={async () => (await disconnectUssd(e.ussd!)) && load()} className="text-danger">
+                      Disconnect code
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            </div>
+            <div className="space-y-5">
+              <ElectionCover src={e.coverImageUrl} name={e.name} className="aspect-video w-full rounded-[14px]" />
+              <Card>
+                <h2 className="mb-2 font-display text-xl font-bold">Voting on public pages</h2>
+                <div className="flex items-center justify-between gap-4 py-2.5 text-sm font-semibold">
+                  Online voting
+                  <Switch label="Online voting on public pages" checked={e.publicVoting.online} onChange={(online) => setPublicVoting({ online })} />
+                </div>
+                {e.publicVoting.online && !e.onlineVotingAvailable && <p className="text-sm text-danger">Online voting is not set up on the server yet, so voters will not see it.</p>}
+                <div className="flex items-center justify-between gap-4 border-t border-line py-2.5 text-sm font-semibold">
+                  USSD voting
+                  <Switch label="USSD voting on public pages" checked={e.publicVoting.ussd} onChange={(ussd) => setPublicVoting({ ussd })} />
+                </div>
+                <p className="text-sm leading-relaxed text-muted">Switching USSD off hides it from the public pages. Voters who already know the code can still dial it.</p>
+              </Card>
+            </div>
           </div>
         </section>
       )}
