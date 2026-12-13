@@ -10,6 +10,7 @@ import { useNow } from '../lib/useNow'
 import { toast } from '../store/toast'
 import { Skeleton } from '../components/Loading'
 import ElectionCover from '../components/ElectionCover'
+import { BalanceLines } from '../components/Earnings'
 import NewEventMenu from '../components/NewEventMenu'
 import ChartTooltip, { alignFor } from '../components/ChartTooltip'
 
@@ -64,7 +65,7 @@ export default function Overview() {
         }
         action={
           <div className="flex flex-wrap gap-3">
-            {money && data?.live && (
+            {money && (data?.balance?.available ?? 0) > 0 && (
               <LinkButton to="/withdrawals" variant="secondary">
                 Withdraw funds
               </LinkButton>
@@ -79,6 +80,8 @@ export default function Overview() {
       ) : (
         <>
           {data.live && <LiveSection data={data} shortcode={shortcode} />}
+          {/* With nothing live the money still needs showing: after closing is when it can be withdrawn. */}
+          {!data.live && data.balance && data.balance.total > 0 && <RevenueCard balance={data.balance} />}
           <Stats data={data} />
           <section className="grid items-stretch gap-5 lg:grid-cols-3">
             <VotesChart daily={data.daily} className="lg:col-span-2" />
@@ -186,31 +189,30 @@ function LiveSection({ data, shortcode }: { data: OverviewData; shortcode?: stri
         </div>
       </div>
 
-      {data.balance && (
-        <Card className="flex flex-col gap-4 p-6">
-          <div className="flex items-center gap-2.5">
-            <IconTile icon={Wallet} />
-            <h2 className="font-display text-lg font-bold">Your revenue</h2>
-          </div>
-          <div>
-            <div className="text-[13px] text-muted">Available to withdraw</div>
-            <div className="mt-0.5 font-display text-4xl font-bold tracking-tight">{ghs(data.balance.available)}</div>
-          </div>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 border-t border-[#eef2f0] pt-3.5 text-sm">
-            <dt className="text-muted">Total earned</dt>
-            <dd className="font-semibold">{ghs(data.balance.total)}</dd>
-            <dt className="text-muted">Pending approval</dt>
-            <dd className="font-semibold">{ghs(data.balance.pending)}</dd>
-            <dt className="text-muted">Paid out</dt>
-            <dd className="font-semibold">{ghs(data.balance.released)}</dd>
-          </dl>
-          <LinkButton to="/withdrawals" className="mt-auto min-h-12">
-            Withdraw funds
-          </LinkButton>
-          <p className="text-xs leading-relaxed text-muted">Approved withdrawals are released within 1 hour.</p>
-        </Card>
-      )}
+      {data.balance && <RevenueCard balance={data.balance} />}
     </section>
+  )
+}
+
+function RevenueCard({ balance }: { balance: NonNullable<OverviewData['balance']> }) {
+  return (
+    <Card className="flex flex-col gap-4 p-6">
+      <div className="flex items-center gap-2.5">
+        <IconTile icon={Wallet} />
+        <h2 className="font-display text-lg font-bold">Your revenue</h2>
+      </div>
+      <div>
+        <div className="text-[13px] text-muted">Available to withdraw</div>
+        <div className="mt-0.5 font-display text-4xl font-bold tracking-tight">{ghs(balance.available)}</div>
+      </div>
+      <div className="border-t border-[#eef2f0] pt-3.5">
+        <BalanceLines balance={balance} />
+      </div>
+      <LinkButton to="/withdrawals" className="mt-auto min-h-12">
+        {balance.available > 0 ? 'Withdraw funds' : 'View breakdown'}
+      </LinkButton>
+      <p className="text-xs leading-relaxed text-muted">Funds unlock when an event closes. Approved withdrawals are released within 1 hour.</p>
+    </Card>
   )
 }
 
@@ -229,7 +231,7 @@ function Stats({ data }: { data: OverviewData }) {
   const cards = [
     { label: 'Votes cast', value: n(t.votes), icon: Vote, note: t.votes ? `Across ${t.categories} ${t.categories === 1 ? 'category' : 'categories'}` : 'No votes yet', empty: t.votes === 0 },
     ...(t.revenue !== undefined
-      ? [{ label: 'Revenue', value: ghs(t.revenue), icon: Wallet, note: data.balance ? `${ghs(data.balance.available)} available` : 'Nothing earned yet', empty: t.revenue === 0 }]
+      ? [{ label: 'Voters paid', value: ghs(t.revenue), icon: Wallet, note: data.balance ? `${ghs(data.balance.available)} available` : 'Nothing earned yet', empty: t.revenue === 0 }]
       : []),
     { label: 'Events', value: n(t.events), icon: CalendarDays, note: t.events ? `${t.live} live · ${t.upcoming} upcoming` : 'No events yet', empty: t.events === 0 },
     { label: 'Candidates', value: n(t.candidates), icon: Users, note: t.candidates ? 'In your library' : 'None added yet', empty: t.candidates === 0 },
