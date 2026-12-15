@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BarChart3, Coins, CreditCard, Download, HandCoins, Image as ImageIcon, Loader2, Pencil, Percent, Plus, Trash2, Vote, X } from 'lucide-react'
+import { BarChart3, Coins, CreditCard, Download, HandCoins, Image as ImageIcon, Loader2, Pencil, Percent, Plus, Trash2, Vote, Wallet, X } from 'lucide-react'
 import { api, errorMessage, type AdminElectionDetail, type Category, type Nomination } from '../../lib/api'
 import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatIcon, StatusChip, Switch } from '../../components/ui'
 import AddCandidatesModal from '../../components/admin/AddCandidatesModal'
@@ -182,8 +182,9 @@ export default function AdminElectionDetailPage() {
             {[
               { label: 'Votes', value: e.votes.toLocaleString(), note: 'Paid and confirmed', icon: Vote },
               { label: 'Revenue', value: ghs(e.revenue), note: 'What voters paid', icon: Coins },
-              { label: `Hubtel charge (${Math.round(e.charges.hubtelRate * 100)}%)`, value: ghs(e.charges.hubtelFees), note: 'Taken by Hubtel from each payment', icon: CreditCard },
-              { label: `Commission (${Math.round(e.charges.commissionRate * 100)}%)`, value: ghs(e.charges.commission), note: 'BallotPolls, after the Hubtel charge', icon: Percent },
+              { label: `Commission (${Math.round(e.charges.commissionRate * 100)}%)`, value: ghs(e.charges.commission), note: 'Of everything voters paid', icon: Percent },
+              { label: 'Hubtel charge', value: ghs(e.charges.hubtelFees), note: 'Paid by BallotPolls from its commission', icon: CreditCard },
+              { label: 'BallotPolls keeps', value: ghs(e.charges.platform), note: 'Commission less the Hubtel charge', icon: Wallet },
               { label: 'Due to organiser', value: ghs(e.charges.due), note: e.status === 'closed' ? 'Unlocked for withdrawal' : 'Locked until voting closes', icon: HandCoins, hero: true },
             ].map((c) => (
               <div key={c.label} className={`rounded-[14px] border p-5 ${c.hero ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>

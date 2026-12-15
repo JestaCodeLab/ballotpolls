@@ -11,6 +11,7 @@ import { confirmDelete } from '../../store/confirm'
 import { toast } from '../../store/toast'
 import { formatDateTime, ghs } from '../../lib/format'
 import { formatPhone, toLocalPhone } from '../../lib/phone'
+import { ROLE_INFO } from '../../lib/roles'
 
 type Tab = 'details' | 'elections'
 
@@ -79,6 +80,8 @@ export default function AdminOrganisationDetailPage() {
     }
   }
 
+  const organisers = org.organisers.filter((o) => o.role === 'orgadmin')
+  const team = org.organisers.filter((o) => o.role !== 'orgadmin')
   const c = org.counts
   const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
@@ -96,6 +99,25 @@ export default function AdminOrganisationDetailPage() {
       setVerifying(null)
     }
   }
+
+  const person = (o: AdminOrganisationDetail['organisers'][number]) => (
+    <div key={o.id} className="border-t border-line py-3 text-sm first:border-t-0">
+      <Link to={`/admin/users/${o.id}`} className="font-semibold hover:underline">
+        {o.name}
+      </Link>
+      {o.role !== 'orgadmin' && <div className="font-semibold text-brand">{ROLE_INFO[o.role].label}</div>}
+      <div className="text-muted">{o.email}</div>
+      <div className="text-muted">
+        {formatPhone(toLocalPhone(o.phone))} · {o.phoneVerified ? 'verified' : 'not verified'}
+      </div>
+      <div className="text-muted">Last signed in: {o.lastLoginAt ? formatDateTime(o.lastLoginAt) : 'not recorded yet'}</div>
+      {o.role === 'orgadmin' && !o.phoneVerified && (
+        <Button variant="secondary" disabled={verifying === o.id} onClick={() => verifyPhone(o)} className="mt-2 min-h-9 px-4 text-sm">
+          {verifying === o.id ? 'Verifying…' : 'Verify phone number'}
+        </Button>
+      )}
+    </div>
+  )
 
   const removeElection = async (el: AdminElectionRow) => {
     if (!(await confirmDelete({ title: `Delete ${el.name}?`, message: el.locked ? `Voting stops and the election disappears for the organisation. Its votes and payments are kept, so earnings do not change, and you can restore it from the Deleted tab on the Elections page.` : `This permanently removes the election, its nominations and its event code ${el.eventCode}. The organisation is told by notification. This cannot be undone.`, confirmLabel: 'Delete election' }))) return
@@ -140,7 +162,7 @@ export default function AdminOrganisationDetailPage() {
     { label: 'Revenue', value: ghs(org.revenue) },
     { label: 'Paid out', value: ghs(org.paidOut) },
     { label: 'Events', value: String(org.elections.length) },
-    { label: 'Organisers', value: String(org.organisers.length) },
+    { label: 'Organisers', value: String(organisers.length) },
   ]
 
   return (
@@ -216,25 +238,15 @@ export default function AdminOrganisationDetailPage() {
           <div className="space-y-5">
             <Card>
               <h2 className="mb-2 font-display text-xl font-bold">Organisers</h2>
-              {org.organisers.length === 0 && <p className="text-sm text-muted">No organisers.</p>}
-              {org.organisers.map((o) => (
-                <div key={o.id} className="border-t border-line py-3 text-sm first:border-t-0">
-                  <Link to={`/admin/users/${o.id}`} className="font-semibold hover:underline">
-                    {o.name}
-                  </Link>
-                  <div className="text-muted">{o.email}</div>
-                  <div className="text-muted">
-                    {formatPhone(toLocalPhone(o.phone))} · {o.phoneVerified ? 'verified' : 'not verified'}
-                  </div>
-                  <div className="text-muted">Last signed in: {o.lastLoginAt ? formatDateTime(o.lastLoginAt) : 'not recorded yet'}</div>
-                  {!o.phoneVerified && (
-                    <Button variant="secondary" disabled={verifying === o.id} onClick={() => verifyPhone(o)} className="mt-2 min-h-9 px-4 text-sm">
-                      {verifying === o.id ? 'Verifying…' : 'Verify phone number'}
-                    </Button>
-                  )}
-                </div>
-              ))}
+              {organisers.length === 0 && <p className="text-sm text-muted">No organisers.</p>}
+              {organisers.map(person)}
             </Card>
+            {team.length > 0 && (
+              <Card>
+                <h2 className="mb-2 font-display text-xl font-bold">Team members</h2>
+                {team.map(person)}
+              </Card>
+            )}
             <Card>
               <h2 className="mb-1.5 font-display text-xl font-bold">Delete organisation</h2>
               <p className="mb-4 text-sm leading-relaxed text-muted">Permanently removes the organisation and all of its data: organisers, elections, candidates, categories, payments and withdrawals. This cannot be undone. To stop it without losing anything, suspend it instead.</p>
@@ -263,7 +275,7 @@ export default function AdminOrganisationDetailPage() {
           }
         >
           <ul className="mb-4 list-disc space-y-1 pl-5 text-sm">
-            <li>{plural(c.organisers, 'organiser')} (they are signed out and their accounts removed)</li>
+            <li>{plural(c.organisers, 'organiser and team account', 'organiser and team accounts')} (they are signed out and their accounts removed)</li>
             <li>{plural(c.elections, 'election')} with all nominations and votes</li>
             <li>{plural(c.candidates, 'candidate')} and {plural(c.categories, 'category', 'categories')}</li>
             <li>{plural(c.payments, 'payment record')} and {plural(c.withdrawals, 'withdrawal record')}, so the money history goes too</li>
