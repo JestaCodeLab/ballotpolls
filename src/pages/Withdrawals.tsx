@@ -94,7 +94,7 @@ export default function Withdrawals() {
   }
 
   const stats = [
-    { label: 'Available to withdraw', value: balance?.available, note: 'After all charges, from closed events', hero: true, icon: Wallet },
+    { label: 'Available to withdraw', value: balance?.available, note: 'After commission, from closed events', hero: true, icon: Wallet },
     { label: 'Locked', value: balance?.locked, note: 'Opens when the event closes', icon: Lock },
     { label: 'Pending approval', value: balance?.pending, note: 'In review or being released', icon: Clock },
     { label: 'Released', value: balance?.released, note: 'Paid out so far', icon: CircleCheck },
@@ -127,7 +127,7 @@ export default function Withdrawals() {
           <Card className="flex flex-col gap-4 lg:col-span-3">
             <div>
               <h2 className="font-display text-xl font-bold">Where your money goes</h2>
-              <p className="mt-1 text-sm text-muted">Check this before you withdraw. The charges are already taken off your available balance.</p>
+              <p className="mt-1 text-sm text-muted">Check this before you withdraw. The commission is already taken off your available balance.</p>
             </div>
             <SplitBar balance={balance} />
             <FeeExample balance={balance} />
@@ -148,7 +148,6 @@ export default function Withdrawals() {
                 <tr className="bg-ground text-left text-[#3f4f49]">
                   <th scope="col" className="px-3 py-3.5 font-semibold">Event</th>
                   <th scope="col" className="px-3 py-3.5 text-right font-semibold">Voters paid</th>
-                  <th scope="col" className="px-3 py-3.5 text-right font-semibold">Hubtel charge</th>
                   <th scope="col" className="px-3 py-3.5 text-right font-semibold">Commission</th>
                   <th scope="col" className="px-3 py-3.5 text-right font-semibold">Your earnings</th>
                   <th scope="col" className="px-3 py-3.5 font-semibold">Funds</th>
@@ -159,7 +158,6 @@ export default function Withdrawals() {
                   <tr key={ev.id} className="border-t border-[#eef2f0]">
                     <td className="px-3 py-3.5 font-semibold">{ev.name}</td>
                     <td className="px-3 py-3.5 text-right tabular-nums">{ghs(ev.gross)}</td>
-                    <td className="px-3 py-3.5 text-right tabular-nums text-muted">{ghs(ev.hubtelFees)}</td>
                     <td className="px-3 py-3.5 text-right tabular-nums text-muted">{ghs(ev.commission)}</td>
                     <td className="px-3 py-3.5 text-right font-semibold tabular-nums">{ghs(ev.net)}</td>
                     <td className="px-3 py-3.5">

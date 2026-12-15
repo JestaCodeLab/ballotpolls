@@ -112,18 +112,16 @@ export interface Withdrawal {
 export interface WithdrawalBalance {
   // What voters paid.
   total: number
-  hubtelFees: number
   commission: number
-  // What is left for the organisation after both.
+  // What is left for the organisation after it.
   net: number
   // The part of net from events still open.
   locked: number
   pending: number
   released: number
   available: number
-  hubtelRate: number
   commissionRate: number
-  events: { id: string; name: string; status: ElectionStatus; endsAt?: string; gross: number; hubtelFees: number; commission: number; net: number }[]
+  events: { id: string; name: string; status: ElectionStatus; endsAt?: string; gross: number; commission: number; net: number }[]
 }
 
 export interface Category {
@@ -369,7 +367,8 @@ export interface AdminOrganisationDetail {
   createdAt: string
   revenue: number
   paidOut: number
-  organisers: { id: string; name: string; email: string; phone: string; phoneVerified: boolean; lastLoginAt?: string }[]
+  // Every account in the organisation: the organiser and the team they invited.
+  organisers: { id: string; role: Role; name: string; email: string; phone: string; phoneVerified: boolean; lastLoginAt?: string }[]
   elections: AdminOrganisationElectionRow[]
   // Everything deleting the organisation would remove.
   counts: { organisers: number; elections: number; candidates: number; categories: number; payments: number; withdrawals: number }
@@ -380,6 +379,9 @@ export interface AdminOrganiserDetail {
   firstName: string
   lastName: string
   name: string
+  role: Role
+  elections: string[] | null
+  canSeeRevenue: boolean
   email: string
   phone: string
   phoneVerified: boolean
@@ -404,7 +406,7 @@ export interface AdminElectionDetail extends AdminElectionRow {
   publicVoting: { online: boolean; ussd: boolean }
   onlineVotingAvailable: boolean
   // In GHS: what comes off the revenue, and what is due to the organisation.
-  charges: { hubtelFees: number; commission: number; due: number; hubtelRate: number; commissionRate: number }
+  charges: { hubtelFees: number; commission: number; platform: number; due: number; hubtelRate: number; commissionRate: number }
 }
 
 /* ---------- Super admin SMS ---------- */
