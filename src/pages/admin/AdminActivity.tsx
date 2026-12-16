@@ -39,6 +39,7 @@ const TYPES: Record<string, { label: string; tone: Tone }> = {
   withdrawal_approved: { label: 'Withdrawal approved', tone: 'blue' },
   withdrawal_released: { label: 'Withdrawal released', tone: 'green' },
   withdrawal_rejected: { label: 'Withdrawal rejected', tone: 'red' },
+  withdrawal_recorded: { label: 'Offline payment recorded', tone: 'green' },
   organisation_suspended: { label: 'Organisation suspended', tone: 'red' },
   organisation_reactivated: { label: 'Organisation reactivated', tone: 'blue' },
   organisation_created: { label: 'Organisation created', tone: 'green' },
