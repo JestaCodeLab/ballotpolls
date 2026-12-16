@@ -187,9 +187,18 @@ export default function AdminElectionDetailPage() {
               { label: `Commission (${Math.round(e.charges.commissionRate * 100)}%)`, value: ghs(e.charges.commission), note: 'Of everything voters paid', icon: Percent },
               { label: 'Hubtel charge', value: ghs(e.charges.hubtelFees), note: 'Paid by BallotPolls from its commission', icon: CreditCard },
               { label: 'BallotPolls keeps', value: ghs(e.charges.platform), note: 'Commission less the Hubtel charge', icon: Wallet },
-              { label: 'Due to organiser', value: ghs(e.charges.due), note: e.status === 'closed' ? 'Unlocked for withdrawal' : 'Locked until voting closes', icon: HandCoins, hero: true },
-              { label: 'Paid offline', value: ghs(e.charges.paidOut), note: `${ghs(e.charges.remaining)} still to pay out`, icon: Banknote },
-            ].map((c) => (
+              (() => {
+                const { due, paidOut, remaining } = e.charges
+                const paid = due > 0 && remaining <= 0
+                return {
+                  label: paid ? 'Paid to organiser' : 'Due to organiser',
+                  value: ghs(paid ? paidOut : due),
+                  note: paid ? 'Paid in full' : paidOut > 0 ? `${ghs(paidOut)} paid · ${ghs(remaining)} remaining` : e.status === 'closed' ? 'Awaiting withdrawal' : 'Locked until voting closes',
+                  icon: paid ? Banknote : HandCoins,
+                  hero: true,
+                }
+              })(),
+            ].map((c: { label: string; value: string; note: string; icon: typeof Coins; hero?: boolean }) => (
               <div key={c.label} className={`rounded-[14px] border p-5 ${c.hero ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className={`text-sm ${c.hero ? 'text-[#b7c7bf]' : 'text-muted'}`}>{c.label}</div>
