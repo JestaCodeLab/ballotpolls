@@ -422,7 +422,7 @@ export interface AdminElectionDetail extends AdminElectionRow {
   shortcode?: string | null
   // The election's USSD code even when switched off, or null until one is assigned.
   ussd: AdminUssdService | null
-  publicVoting: { online: boolean; ussd: boolean }
+  publicVoting: { online: boolean; ussd: boolean; keepOnline: boolean }
   onlineVotingAvailable: boolean
   // In GHS: what comes off the revenue, and what is due to the organisation.
   charges: { hubtelFees: number; commission: number; platform: number; due: number; paidOut: number; remaining: number; hubtelRate: number; commissionRate: number }

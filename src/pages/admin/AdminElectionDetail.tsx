@@ -105,7 +105,7 @@ export default function AdminElectionDetailPage() {
     }
   }
 
-  const setPublicVoting = async (change: { online?: boolean; ussd?: boolean }) => {
+  const setPublicVoting = async (change: { online?: boolean; ussd?: boolean; keepOnline?: boolean }) => {
     try {
       const { data } = await api.patch<AdminElectionDetail['publicVoting']>(`/admin/elections/${e.id}/public-voting`, change)
       setE({ ...e, publicVoting: data })
@@ -308,6 +308,11 @@ export default function AdminElectionDetailPage() {
                   <Switch label="USSD voting on public pages" checked={e.publicVoting.ussd} onChange={(ussd) => setPublicVoting({ ussd })} />
                 </div>
                 <p className="text-sm leading-relaxed text-muted">Switching USSD off hides it from the public pages. Voters who already know the code can still dial it.</p>
+                <div className="mt-2 flex items-center justify-between gap-4 border-t border-line py-2.5 text-sm font-semibold">
+                  {e.status === 'closed' && !e.publicVoting.keepOnline ? 'Offline (hidden from public)' : 'Stay online after voting closes'}
+                  <Switch label="Keep this event on public pages after voting closes" checked={e.publicVoting.keepOnline} onChange={(keepOnline) => setPublicVoting({ keepOnline })} />
+                </div>
+                <p className="text-sm leading-relaxed text-muted">Closed events are taken off the public pages automatically. Switch this on to keep one online, for example to show the winners.</p>
               </Card>
             </div>
           </div>
