@@ -249,7 +249,8 @@ export default function AdminRevenue() {
       </div>
 
       <Card>
-        <h2 className="mb-4 font-display text-xl font-bold">Top events</h2>
+        <h2 className="mb-1 font-display text-xl font-bold">Top events</h2>
+        <p className="mb-4 text-sm text-muted">Payments made in the selected period ({RANGES.find((r) => r.id === range)?.label.toLowerCase()}), so an event's figure can be lower than its lifetime total. Choose All time for the full amount.</p>
         {!data ? (
           <Skeleton className="h-32 w-full" />
         ) : data.topEvents.length === 0 ? (
