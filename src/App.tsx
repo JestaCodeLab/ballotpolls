@@ -44,6 +44,7 @@ import AdminUsers from './pages/admin/AdminUsers'
 import AdminElections from './pages/admin/AdminElections'
 import AdminPayments from './pages/admin/AdminPayments'
 import AdminWithdrawals from './pages/admin/AdminWithdrawals'
+import AdminRevenue from './pages/admin/AdminRevenue'
 import AdminOrganisationDetail from './pages/admin/AdminOrganisationDetail'
 import AdminOrganiserDetail from './pages/admin/AdminOrganiserDetail'
 import AdminElectionEdit from './pages/admin/AdminElectionEdit'
@@ -145,6 +146,7 @@ export default function App() {
             <Route path="elections/:id/edit" element={<AdminElectionEdit />} />
             <Route path="payments" element={<AdminPayments />} />
             <Route path="withdrawals" element={<AdminWithdrawals />} />
+            <Route path="revenue" element={<AdminRevenue />} />
             <Route path="results" element={<Results admin />} />
             <Route path="ussd" element={<AdminUssd />} />
             <Route path="activity" element={<AdminActivity />} />

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Banknote, Check, Wallet, X } from 'lucide-react'
+import { Banknote, Check, Plus, Wallet, X } from 'lucide-react'
 import { api, errorMessage, type AdminWithdrawal } from '../../lib/api'
 import { Button, EmptyState, IconButton, PageHeader, Textarea } from '../../components/ui'
 import Modal from '../../components/Modal'
+import OfflinePaymentModal from '../../components/admin/OfflinePaymentModal'
 import DataTable, { type Column } from '../../components/DataTable'
 import { TableViewSkeleton } from '../../components/Loading'
 import { confirmDelete } from '../../store/confirm'
@@ -28,6 +29,7 @@ export default function AdminWithdrawals() {
   const [busy, setBusy] = useState<string | null>(null)
   const [rejecting, setRejecting] = useState<AdminWithdrawal | null>(null)
   const [reason, setReason] = useState('')
+  const [recording, setRecording] = useState(false)
 
   const load = useCallback(async (t: Tab, p: number, size: number) => {
     setLoaded(false)
@@ -77,8 +79,23 @@ export default function AdminWithdrawals() {
     { key: 'ref', header: 'Reference', className: 'whitespace-nowrap font-mono', cell: (w) => w.reference },
     { key: 'org', header: 'Organisation', sortValue: (w) => w.organisation ?? '', mobileWide: true, cell: (w) => <span className="font-semibold">{w.organisation ?? '—'}</span> },
     { key: 'amount', header: 'Amount', align: 'right', sortValue: (w) => w.amount, className: 'whitespace-nowrap font-semibold', cell: (w) => ghs(w.amount) },
-    { key: 'phone', header: 'Pay to', className: 'whitespace-nowrap', cell: (w) => formatPhone(toLocalPhone(w.payoutPhoneFull)) },
-    { key: 'when', header: 'Requested', sortValue: (w) => w.createdAt, className: 'whitespace-nowrap', cell: (w) => formatDateTime(w.createdAt) },
+    ...(tab === 'released' ? [{ key: 'event', header: 'Event', cell: (w: AdminWithdrawal) => w.election ?? '' }] : []),
+    {
+      key: 'phone',
+      header: tab === 'released' ? 'Paid to / via' : 'Pay to',
+      className: 'whitespace-nowrap',
+      cell: (w) =>
+        w.offline ? (
+          <span>
+            <span className="mr-2 rounded-full bg-brand-tint px-2 py-0.5 text-xs font-semibold text-[#0b5a43]">Offline</span>
+            {w.method}
+            {w.externalReference ? ` · ${w.externalReference}` : ''}
+          </span>
+        ) : (
+          formatPhone(toLocalPhone(w.payoutPhoneFull))
+        ),
+    },
+    { key: 'when', header: tab === 'released' ? 'Paid' : 'Requested', sortValue: (w) => w.paidAt ?? w.createdAt, className: 'whitespace-nowrap', cell: (w) => formatDateTime(w.paidAt ?? w.createdAt) },
     ...(tab === 'rejected' ? [{ key: 'why', header: 'Reason', cell: (w: AdminWithdrawal) => w.rejectedReason ?? '' }] : []),
     ...(tab === 'pending' || tab === 'approved'
       ? [
@@ -109,7 +126,16 @@ export default function AdminWithdrawals() {
 
   return (
     <>
-      <PageHeader title="Withdrawals" subtitle="Payout requests from organisers. Approve, send the money, then mark it released." />
+      <PageHeader
+        title="Withdrawals"
+        subtitle="Payout requests from organisers. Approve, send the money, then mark it released."
+        action={
+          <Button type="button" onClick={() => setRecording(true)}>
+            <Plus size={16} strokeWidth={2} aria-hidden="true" className="mr-2" />
+            Record offline payment
+          </Button>
+        }
+      />
       <div role="tablist" aria-label="Withdrawal status" className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
@@ -133,6 +159,20 @@ export default function AdminWithdrawals() {
         </EmptyState>
       ) : (
         <DataTable columns={columns} rows={rows} rowKey={(w) => w.id} caption={`${tab} withdrawals`} noun="withdrawals" serverPagination={{ page, pageSize, total, onPage: setPage, onPageSize: (n) => { setPageSize(n); setPage(1) } }} minWidth={920} />
+      )}
+
+      {recording && (
+        <OfflinePaymentModal
+          onClose={() => setRecording(false)}
+          onSaved={() => {
+            setRecording(false)
+            if (tab === 'released' && page === 1) load(tab, 1, pageSize)
+            else {
+              setTab('released')
+              setPage(1)
+            }
+          }}
+        />
       )}
 
       {rejecting && (

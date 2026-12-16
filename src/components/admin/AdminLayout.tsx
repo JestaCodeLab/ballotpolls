@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, Building2, CalendarDays, Smartphone, ChevronDown, ChevronRight, CreditCard, History, LayoutGrid, LogOut, Menu, MessageSquare, Users, Wallet, X } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, Smartphone, ChevronDown, ChevronRight, CreditCard, History, LayoutGrid, Landmark, LogOut, Menu, MessageSquare, Users, Wallet, X } from 'lucide-react'
 import { useAuth } from '../../store/auth'
 import { Logo } from '../Layout'
 import { Avatar } from '../ui'
@@ -15,6 +15,7 @@ const TITLES: [string, string][] = [
   ['/admin/results', 'Live results'],
   ['/admin/payments', 'Payments'],
   ['/admin/withdrawals', 'Withdrawals'],
+  ['/admin/revenue', 'Revenue'],
   ['/admin/ussd', 'USSD codes'],
   ['/admin/activity', 'Activity'],
   ['/admin/sms/credit/return', 'Payment'],
@@ -31,6 +32,7 @@ const links = [
   { to: '/admin/results', label: 'Live results', icon: BarChart3 },
   { to: '/admin/payments', label: 'Payments', icon: CreditCard },
   { to: '/admin/withdrawals', label: 'Withdrawals', icon: Wallet },
+  { to: '/admin/revenue', label: 'Revenue', icon: Landmark },
   { to: '/admin/ussd', label: 'USSD codes', icon: Smartphone },
   { to: '/admin/activity', label: 'Activity', icon: History },
 ]

@@ -106,6 +106,12 @@ export interface Withdrawal {
   releasedAt?: string
   rejectedReason?: string
   codeExpiresAt?: string
+  // Paid by BallotPolls outside the system and recorded by a super admin.
+  offline?: boolean
+  method?: string
+  externalReference?: string
+  note?: string
+  paidAt?: string
 }
 
 // All amounts in GHS.
@@ -338,6 +344,8 @@ export interface AdminWithdrawal extends Withdrawal {
   organisation?: string
   // The full number the money is sent to (the regular `payoutPhone` is masked).
   payoutPhoneFull: string
+  // The event an offline payment was for.
+  election?: string
 }
 
 export interface AdminElectionRow {
@@ -393,7 +401,18 @@ export interface AdminOrganiserDetail {
   onlyOrganiser: boolean
 }
 
+export interface OfflinePayment {
+  id: string
+  reference: string
+  amount: number
+  method?: string
+  externalReference?: string
+  note?: string
+  paidAt?: string
+}
+
 export interface AdminElectionDetail extends AdminElectionRow {
+  offlinePayments: OfflinePayment[]
   description: string
   coverImageUrl?: string
   organisation?: { id: string; name: string }
@@ -406,7 +425,7 @@ export interface AdminElectionDetail extends AdminElectionRow {
   publicVoting: { online: boolean; ussd: boolean }
   onlineVotingAvailable: boolean
   // In GHS: what comes off the revenue, and what is due to the organisation.
-  charges: { hubtelFees: number; commission: number; platform: number; due: number; hubtelRate: number; commissionRate: number }
+  charges: { hubtelFees: number; commission: number; platform: number; due: number; paidOut: number; remaining: number; hubtelRate: number; commissionRate: number }
 }
 
 /* ---------- Super admin SMS ---------- */
@@ -577,4 +596,22 @@ export interface ApplyInfo {
   fee: number
   categories: { id: string; name: string; parent?: string }[]
   photoUploads: boolean
+}
+
+/* ---------- Super admin revenue ---------- */
+
+export type RevenueRange = '7d' | '30d' | '90d' | '12m' | 'all'
+
+// All amounts in GHS.
+export interface AdminRevenue {
+  range: RevenueRange
+  rates: { commission: number; hubtel: number }
+  totals: { gross: number; hubtel: number; commission: number; platform: number; organisers: number; payments: number; votes: number; estimatedFees: number }
+  change: { gross: number | null; platform: number | null } | null
+  payouts: { owedToOrganisers: number; paidOnline: number; paidOffline: number; inReview: number; outstanding: number }
+  series: { date: string; gross: number; hubtel: number; commission: number; platform: number; payments: number }[]
+  byChannel: { label: string; gross: number; hubtel: number; payments: number }[]
+  byMethod: { label: string; gross: number; hubtel: number; payments: number }[]
+  topEvents: { id: string; name: string; gross: number; hubtel: number; commission: number; platform: number; payments: number }[]
+  recentPayouts: { id: string; reference: string; amount: number; offline: boolean; method?: string; organisation?: string; election?: string; at?: string }[]
 }

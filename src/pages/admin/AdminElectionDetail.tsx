@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BarChart3, Coins, CreditCard, Download, HandCoins, Image as ImageIcon, Loader2, Pencil, Percent, Plus, Trash2, Vote, Wallet, X } from 'lucide-react'
+import { Banknote, BarChart3, Coins, CreditCard, Download, HandCoins, Image as ImageIcon, Loader2, Pencil, Percent, Plus, Trash2, Vote, Wallet, X } from 'lucide-react'
 import { api, errorMessage, type AdminElectionDetail, type Category, type Nomination } from '../../lib/api'
 import { Avatar, Button, Card, EmptyState, IconButton, LinkButton, PageHeader, StatIcon, StatusChip, Switch } from '../../components/ui'
 import AddCandidatesModal from '../../components/admin/AddCandidatesModal'
 import PaymentsList from '../../components/admin/PaymentsList'
 import FlyerModal, { adminFlyerData } from '../../components/admin/FlyerModal'
+import OfflinePaymentModal from '../../components/admin/OfflinePaymentModal'
 import UssdServiceModal from '../../components/admin/UssdServiceModal'
 import { disconnectUssd } from '../../components/admin/disconnectUssd'
 import { downloadFlyer } from '../../lib/flyer'
@@ -42,6 +43,7 @@ export default function AdminElectionDetailPage() {
   const [flyer, setFlyer] = useState<{ n: Nomination; category: string } | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
   const [editingUssd, setEditingUssd] = useState(false)
+  const [recording, setRecording] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -186,6 +188,7 @@ export default function AdminElectionDetailPage() {
               { label: 'Hubtel charge', value: ghs(e.charges.hubtelFees), note: 'Paid by BallotPolls from its commission', icon: CreditCard },
               { label: 'BallotPolls keeps', value: ghs(e.charges.platform), note: 'Commission less the Hubtel charge', icon: Wallet },
               { label: 'Due to organiser', value: ghs(e.charges.due), note: e.status === 'closed' ? 'Unlocked for withdrawal' : 'Locked until voting closes', icon: HandCoins, hero: true },
+              { label: 'Paid offline', value: ghs(e.charges.paidOut), note: `${ghs(e.charges.remaining)} still to pay out`, icon: Banknote },
             ].map((c) => (
               <div key={c.label} className={`rounded-[14px] border p-5 ${c.hero ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
                 <div className="flex items-start justify-between gap-3">
@@ -221,6 +224,36 @@ export default function AdminElectionDetailPage() {
                   <Row k="Categories">{groups.length}</Row>
                   <Row k="Candidates (nominations)">{candidates}</Row>
                 </dl>
+              </Card>
+              <Card>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-xl font-bold">Offline payments</h2>
+                  <Button type="button" variant="secondary" onClick={() => setRecording(true)}>
+                    <Plus size={16} strokeWidth={1.8} aria-hidden="true" className="mr-2" />
+                    Record payment
+                  </Button>
+                </div>
+                {e.offlinePayments.length === 0 ? (
+                  <p className="text-sm leading-relaxed text-muted">Nothing recorded. When BallotPolls pays the organiser directly, outside the system, record it here so the event's balance stays right.</p>
+                ) : (
+                  <ul>
+                    {e.offlinePayments.map((p) => (
+                      <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line py-3 first:border-t-0">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold">
+                            {p.method ?? 'Payment'} <span className="font-mono font-normal text-muted">{p.reference}</span>
+                          </div>
+                          <div className="text-xs text-muted">
+                            {p.paidAt ? formatDateTime(p.paidAt) : ''}
+                            {p.externalReference ? ` · ${p.externalReference}` : ''}
+                            {p.note ? ` · ${p.note}` : ''}
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold">{ghs(p.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Card>
               <Card>
                 <h2 className="mb-2 font-display text-xl font-bold">USSD voting code</h2>
@@ -345,6 +378,16 @@ export default function AdminElectionDetailPage() {
         <section role="tabpanel" id="epanel-payments" aria-labelledby="etab-payments" className="flex flex-col gap-5">
           <PaymentsList electionId={e.id} />
         </section>
+      )}
+      {recording && (
+        <OfflinePaymentModal
+          event={{ id: e.id, name: e.name, organisation: e.organisation?.name, remaining: e.charges.remaining }}
+          onClose={() => setRecording(false)}
+          onSaved={() => {
+            setRecording(false)
+            load()
+          }}
+        />
       )}
       {editingUssd && <UssdServiceModal election={{ id: e.id, name: e.name }} service={e.ussd} onClose={() => setEditingUssd(false)} onSaved={load} />}
       {adding && <AddCandidatesModal electionId={e.id} categoryId={adding.category} onClose={() => setAdding(null)} onDone={load} />}
